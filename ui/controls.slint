@@ -2,17 +2,17 @@ import { Theme, Motion, Ui } from "theme.slint";
 import { Icon } from "icons.slint";
 import { App } from "state.slint";
 
-// Base de todo alvo clicável: mouse, teclado, foco visível e acessibilidade.
+// Base of every clickable target: mouse, keyboard, visible focus and accessibility.
 export component Press inherits Rectangle {
     in property <string> label;
     in property <bool> enabled: true;
     in property <length> focus-radius: 12px;
     out property <bool> hovered: touch.has-hover && self.enabled;
     out property <bool> pressed: touch.pressed && self.enabled;
-    // o botão da pílula; o resto pertence à janela. O lado que está saindo não recebe foco.
+    // the pill button; the rest belongs to the window. The side that is leaving does not get focus.
     in property <bool> in-pill;
     out property <bool> focused: keys.has-focus && self.enabled;
-    // parâmetro: true quando veio do teclado ou da acessibilidade
+    // parameter: true when it came from the keyboard or accessibility
     callback activate(bool);
 
     accessible-role: button;
@@ -29,7 +29,7 @@ export component Press inherits Rectangle {
         }
     }
 
-    // o FocusScope não solta o foco sozinho ao ser desabilitado
+    // the FocusScope does not release the focus on its own when disabled
     changed enabled => {
         if (!self.enabled && keys.has-focus) {
             Ui.refocus += 1;
@@ -42,7 +42,7 @@ export component Press inherits Rectangle {
         enabled: root.enabled && App.pill == root.in-pill;
         focus-on-click: false;
         key-pressed(event) => {
-            // com modificador a tecla é do sistema (Alt+Espaço) ou um atalho da raiz
+            // with a modifier the key belongs to the system (Alt+Space) or is a root shortcut
             if (root.enabled && (event.text == Key.Return || event.text == " ")
                 && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta) {
                 if (!event.repeat) {
@@ -109,7 +109,7 @@ export component RoundButton inherits Press {
 
     face := Rectangle {
         property <length> inset: root.pressed ? (root.primary ? 5px : 4px) : root.hovered ? 0px : 1px;
-        // o botão focado fica dentro do anel de foco
+        // the focused button stays inside the focus ring
         property <length> pad: self.inset + (root.focused ? 4px : 0px);
         x: self.pad;
         y: self.pad;
@@ -121,7 +121,7 @@ export component RoundButton inherits Press {
             : (root.pressed ? Theme.hover : root.hovered ? Theme.raised : Theme.surface);
         border-width: root.primary ? 0px : 1px;
         border-color: root.hovered ? Theme.disabled : Theme.border;
-        // antecipação ao pressionar, mola ao soltar
+        // anticipation on press, spring on release
         animate inset {
             duration: root.pressed ? Motion.press : Motion.release;
             easing: root.pressed ? Motion.out : Motion.bounce-strong;
@@ -140,7 +140,7 @@ export component RoundButton inherits Press {
     }
 }
 
-// Entrada escalonada: sobe e aparece. `shown` passa a true logo depois de criado.
+// Staggered entrance: moves up and fades in. `shown` becomes true right after creation.
 export component Enter inherits Rectangle {
     in property <int> index;
     property <bool> shown;

@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleDevelopmentRegion</key>
-  <string>pt-BR</string>
+  <string>en</string>
   <key>CFBundleDisplayName</key>
   <string>Romodoro</string>
   <key>CFBundleExecutable</key>
@@ -12,6 +12,11 @@
   <string>romodoro</string>
   <key>CFBundleIdentifier</key>
   <string>vncsmnl.Romodoro</string>
+  <key>CFBundleLocalizations</key>
+  <array>
+    <string>en</string>
+    <string>pt</string>
+  </array>
   <key>CFBundleName</key>
   <string>Romodoro</string>
   <key>CFBundlePackageType</key>

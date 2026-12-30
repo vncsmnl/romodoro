@@ -2,7 +2,7 @@
 
 <!-- wikikit:front-door:start -->
 
-A clock, stopwatch and Pomodoro timer in one compact window that can stay on top of the others. Written in Rust with Slint for Windows, Linux and macOS. The interface is in Brazilian Portuguese.
+A clock, stopwatch and Pomodoro timer in one compact window that can stay on top of the others. Written in Rust with Slint for Windows, Linux and macOS. The interface is in English or Portuguese, following the preferred languages of your system.
 
 ## Download
 

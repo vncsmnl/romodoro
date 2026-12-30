@@ -1,4 +1,4 @@
-//! Casca Slint: liga o [`Controller`] ao global `App` e executa os efeitos.
+//! Slint shell: connects the [`Controller`] to the `App` global and runs the effects.
 
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
@@ -10,6 +10,7 @@ use time::OffsetDateTime;
 
 use crate::core::controller::{Controller, Effect, View};
 use crate::core::format::hms;
+use crate::core::lang::Lang;
 use crate::core::stopwatch::LapRecord;
 use crate::core::{Mode, Stage};
 use crate::{AppWindow, platform, prefs};
@@ -18,19 +19,24 @@ const TICK: Duration = Duration::from_millis(250);
 
 struct Shell {
     window: slint::Weak<AppWindow>,
+    lang: Lang,
     controller: RefCell<Controller>,
     shown: RefCell<Option<View>>,
     laps: Rc<VecModel<crate::Lap>>,
     morph_timer: Timer,
-    /// Último valor escrito em `App.reduced-motion`.
+    /// Last value written to `App.reduced-motion`.
     reduced_motion: Cell<Option<bool>>,
     prefs_path: Option<PathBuf>,
 }
 
 pub fn run() -> Result<(), slint::PlatformError> {
     platform::init();
+    let lang = platform::system_lang();
     let window = AppWindow::new()?;
-    // Casa a janela com o `romodoro.desktop`; só vale antes de ela aparecer.
+    // Slint also guesses the language; this keeps its labels and the texts from Rust in the same one.
+    // It only fails for a language that was not bundled, and then the labels stay in English.
+    let _ = slint::select_bundled_translation(lang.code());
+    // Matches the window with `romodoro.desktop`; only works before it is shown.
     #[cfg(all(unix, not(target_os = "macos")))]
     slint::set_xdg_app_id("romodoro")?;
 
@@ -38,7 +44,8 @@ pub fn run() -> Result<(), slint::PlatformError> {
     let stored = prefs_path.as_deref().map(prefs::load).unwrap_or_default();
     let shell = Rc::new(Shell {
         window: window.as_weak(),
-        controller: RefCell::new(Controller::new(stored)),
+        lang,
+        controller: RefCell::new(Controller::new(stored, lang)),
         shown: RefCell::new(None),
         laps: Rc::default(),
         morph_timer: Timer::default(),
@@ -62,7 +69,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
 
 fn connect(window: &AppWindow, shell: &Rc<Shell>) {
     let app = window.global::<crate::App>();
-    // Referência fraca: a janela guarda os callbacks e o `Shell` guarda timers.
+    // Weak reference: the window holds the callbacks and the `Shell` holds timers.
     macro_rules! on {
         ($callback:ident, |$s:ident $(, $arg:ident)*| $body:expr) => {{
             let weak = Rc::downgrade(shell);
@@ -101,7 +108,7 @@ impl Shell {
     }
 
     fn dispatch(self: &Rc<Self>, command: impl FnOnce(&mut Controller, Duration) -> Vec<Effect>) {
-        // O empréstimo termina aqui: propriedades e efeitos podem reentrar.
+        // The borrow ends here: properties and effects may reenter.
         let effects = command(&mut self.controller.borrow_mut(), platform::monotonic());
         self.sync();
         for effect in effects {
@@ -126,8 +133,8 @@ impl Shell {
         match effect {
             Effect::Notify { completed, next } => {
                 let window = self.window.clone();
-                platform::notify_completion(completed, next, move |message| {
-                    // Falha só quando o app já está fechando; não há onde avisar.
+                platform::notify(self.lang.completion(completed, next), move |message| {
+                    // Fails only when the app is already closing; there is nowhere to report it.
                     let _ = slint::invoke_from_event_loop(move || {
                         if let Some(window) = window.upgrade() {
                             window
@@ -138,7 +145,7 @@ impl Shell {
                 });
             }
             Effect::SavePrefs(value) => {
-                // Sem disco gravável o app segue; só não lembra a escolha.
+                // Without a writable disk the app goes on; it just does not remember the choice.
                 if let Some(path) = &self.prefs_path {
                     let _ = prefs::save(path, value);
                 }
@@ -147,8 +154,8 @@ impl Shell {
             Effect::ClearLaps => self.laps.clear(),
             Effect::Resize(width, height) => {
                 let window = self.window.clone();
-                // O Slint aplica mínimos e máximos num timer de 0 ms; redimensionar
-                // antes disso seria limitado pelas restrições antigas.
+                // Slint applies minimums and maximums in a 0 ms timer; resizing
+                // before that would be limited by the old constraints.
                 Timer::single_shot(Duration::from_millis(1), move || {
                     if let Some(window) = window.upgrade() {
                         window
@@ -159,7 +166,7 @@ impl Shell {
             }
             Effect::MorphTimer(Some(delay)) => {
                 let weak = Rc::downgrade(self);
-                // Reiniciar o mesmo timer cancela o fim pendente numa reversão.
+                // Restarting the same timer cancels the pending end on a reversal.
                 self.morph_timer
                     .start(TimerMode::SingleShot, delay, move || {
                         if let Some(shell) = weak.upgrade() {
@@ -171,7 +178,7 @@ impl Shell {
         }
     }
 
-    /// Escreve só as propriedades que mudaram.
+    /// Writes only the properties that changed.
     fn sync(&self) {
         let Some(window) = self.window.upgrade() else {
             return;
@@ -180,8 +187,8 @@ impl Shell {
         let view = self.controller.borrow().view(platform::monotonic(), wall);
         let old = self.shown.replace(Some(view.clone()));
         let app = window.global::<crate::App>();
-        // Antes das demais: a interface zera as durações com ela. No macOS e no
-        // Linux começa em `true` e muda quando a consulta em segundo plano termina.
+        // Before the others: the interface uses it to zero the durations. On macOS and
+        // Linux it starts as `true` and changes when the background query ends.
         let reduced = platform::reduced_motion();
         if self.reduced_motion.replace(Some(reduced)) != Some(reduced) {
             app.set_reduced_motion(reduced);
@@ -193,7 +200,7 @@ impl Shell {
                 }
             };
         }
-        // `morphing` antes de `pill`: o cartão só anima com `morphing` ligado.
+        // `morphing` before `pill`: the card only animates while `morphing` is on.
         set!(morphing, set_morphing, view.morphing);
         set!(pill, set_pill, view.pill);
         set!(mode, set_mode, to_ui_mode(view.mode));
@@ -234,7 +241,7 @@ impl Shell {
     }
 }
 
-/// Insere no início sem recriar a lista.
+/// Inserts at the top without recreating the list.
 fn push_lap(laps: &VecModel<crate::Lap>, lap: LapRecord) {
     debug_assert_eq!(laps.row_count() + 1, lap.number);
     laps.insert(

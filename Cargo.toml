@@ -3,27 +3,29 @@ name = "romodoro"
 version = "1.1.0"
 edition = "2024"
 rust-version = "1.95"
-description = "Relógio, cronômetro e Pomodoro em uma janela compacta."
+description = "Clock, stopwatch and Pomodoro timer in one compact window."
 license = "MIT"
 repository = "https://github.com/vncsmnl/romodoro"
 publish = false
 
 [dependencies]
 slint = { version = "1.19.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "accessibility"] }
-# Só hora e data locais: chama o sistema (libc/Win32), sem base de fusos embutida como a do jiff.
+# Only local time and date: calls the system (libc/Win32), with no embedded time zone database like jiff's.
 time = { version = "0.3", default-features = false, features = ["std", "local-offset"] }
 
 [target.'cfg(unix)'.dependencies]
-# `clock_gettime`: o `Instant` não conta a suspensão. Já vem com o `time` e o backend do Slint.
+# `clock_gettime`: `Instant` does not count sleep. Already pulled in by `time` and the Slint backend.
 libc = "0.2"
+# Preferred languages. The same version is already pulled in by Slint.
+sys-locale = "0.3"
 
 [target.'cfg(windows)'.dependencies]
-# Toast (WinRT), som, AUMID e preferência de movimento. A mesma versão já vem com o backend do Slint.
-windows = { version = "0.62", features = ["Data_Xml_Dom", "Foundation", "UI_Notifications", "Win32_Media_Audio", "Win32_System_Registry", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+# Toast (WinRT), sound, AUMID, preferred languages and motion preference. The same version is already pulled in by the Slint backend.
+windows = { version = "0.62", features = ["Data_Xml_Dom", "Foundation", "System_UserProfile", "UI_Notifications", "Win32_Media_Audio", "Win32_System_Registry", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [build-dependencies]
 slint-build = "1.19.1"
-# Ícone, versão e manifesto do .exe: só gera o .rc e chama o rc.exe/windres.
+# Icon, version and manifest of the .exe: only generates the .rc and calls rc.exe/windres.
 winresource = "0.1.34"
 
 [lints.rust]

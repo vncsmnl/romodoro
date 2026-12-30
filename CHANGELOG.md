@@ -2,6 +2,16 @@
 
 All notable changes to Romodoro are documented here. Release notes are generated from the version heading that matches the Git tag.
 
+## [Unreleased]
+
+### Added
+
+- English interface. The app follows the preferred languages of the system: the first of English or Portuguese in the list, or English if neither is there. This includes the date and the notifications.
+
+### Changed
+
+- The documentation, the code comments and the build messages are in English.
+
 ## [1.1.0] - 2026-12-30
 
 ### Added

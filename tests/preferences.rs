@@ -37,7 +37,7 @@ fn corrupted_file_falls_back_to_defaults() {
     fs::write(&path, [0xff, 0x00, 0x13, 0x37]).unwrap();
     assert_eq!(load(&path), Prefs::default());
 
-    fs::write(&path, "mode=banana\ntopmost=true\nlixo").unwrap();
+    fs::write(&path, "mode=banana\ntopmost=true\njunk").unwrap();
     assert_eq!(
         load(&path),
         Prefs {

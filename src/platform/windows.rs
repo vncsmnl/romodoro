@@ -1,4 +1,4 @@
-//! Toast nativo (WinRT) e som do sistema, sem processos externos.
+//! Native toast (WinRT) and system sound, without external processes.
 
 use std::path::PathBuf;
 use std::sync::mpsc;
@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use windows::Data::Xml::Dom::XmlDocument;
 use windows::Foundation::TypedEventHandler;
+use windows::System::UserProfile::GlobalizationPreferences;
 use windows::UI::Notifications::{
     NotificationSetting, ToastNotification, ToastNotificationManager,
 };
@@ -21,7 +22,7 @@ const AUMID: &str = "vncsmnl.Romodoro";
 const ICON: &[u8] = include_bytes!("toast-icon.png");
 
 pub fn init() {
-    // SAFETY: a string é uma constante UTF-16 terminada em zero.
+    // SAFETY: the string is a zero-terminated UTF-16 constant.
     let _ = unsafe { SetCurrentProcessExplicitAppUserModelID(&HSTRING::from(AUMID)) };
     set_value("DisplayName", "Romodoro");
     if let Some(icon) = write_icon() {
@@ -29,7 +30,7 @@ pub fn init() {
     }
 }
 
-/// O toast lê o ícone de um arquivo; o executável não serve.
+/// The toast reads the icon from a file; the executable does not work.
 fn write_icon() -> Option<PathBuf> {
     let dir = PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("Romodoro");
     let path = dir.join("toast-icon.png");
@@ -41,10 +42,10 @@ fn write_icon() -> Option<PathBuf> {
     Some(path)
 }
 
-/// Registro do AUMID em HKCU: sem ele o Windows não mostra o toast de um app sem pacote.
+/// AUMID entry in HKCU: without it Windows does not show the toast of an unpackaged app.
 fn set_value(name: &str, value: &str) {
     let data: Vec<u16> = value.encode_utf16().chain([0]).collect();
-    // SAFETY: `data` vive durante a chamada e o tamanho é informado em bytes.
+    // SAFETY: `data` lives through the call and the size is given in bytes.
     let _ = unsafe {
         RegSetKeyValueW(
             HKEY_CURRENT_USER,
@@ -57,10 +58,18 @@ fn set_value(name: &str, value: &str) {
     };
 }
 
-/// Opção "Efeitos de animação" do Windows. Se a consulta falhar, mantém as animações.
+/// The "Preferred languages" list in Settings, which apps should follow. It can differ
+/// from the language in which Windows itself is shown. Empty if the query fails.
+pub fn locales() -> Vec<String> {
+    GlobalizationPreferences::Languages()
+        .map(|list| list.into_iter().map(|name| name.to_string()).collect())
+        .unwrap_or_default()
+}
+
+/// The Windows "Animation effects" option. If the query fails, keeps the animations.
 pub fn reduced_motion() -> bool {
     let mut animations = BOOL(1);
-    // SAFETY: `SPI_GETCLIENTAREAANIMATION` escreve um `BOOL` no ponteiro recebido.
+    // SAFETY: `SPI_GETCLIENTAREAANIMATION` writes a `BOOL` to the given pointer.
     let queried = unsafe {
         SystemParametersInfoW(
             SPI_GETCLIENTAREAANIMATION,
@@ -76,15 +85,15 @@ pub fn notify(message: &str) -> bool {
     show(message).unwrap_or(false)
 }
 
-/// Síncrono de propósito: já roda fora da thread da interface.
+/// Synchronous on purpose: it already runs outside the interface thread.
 pub fn sound() {
-    // SAFETY: o nome do evento é uma constante e nenhum módulo é usado.
+    // SAFETY: the event name is a constant and no module is used.
     let _ = unsafe { PlaySoundW(w!("SystemNotification"), None, SND_ALIAS | SND_NODEFAULT) };
 }
 
 fn show(message: &str) -> Result<bool> {
-    // Silencioso porque o som é tocado à parte, mesmo quando o toast falha.
-    // O texto vem de `message()`, sem caracteres que precisem de escape em XML.
+    // Silent because the sound is played separately, even when the toast fails.
+    // The text comes from `Lang::completion`, with no characters that need XML escaping.
     let xml = XmlDocument::new()?;
     xml.LoadXml(&HSTRING::from(format!(
         "<toast><visual><binding template=\"ToastGeneric\">\
@@ -100,8 +109,8 @@ fn show(message: &str) -> Result<bool> {
     }))?;
 
     let notifier = ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(AUMID))?;
-    // `Show` não reclama de notificações desligadas. Um erro aqui não é falha:
-    // acontece com um AUMID que ainda não enviou nada.
+    // `Show` does not complain about disabled notifications. An error here is not a
+    // failure: it happens with an AUMID that has not sent anything yet.
     if notifier
         .Setting()
         .is_ok_and(|setting| setting != NotificationSetting::Enabled)
@@ -109,7 +118,7 @@ fn show(message: &str) -> Result<bool> {
         return Ok(false);
     }
     notifier.Show(&toast)?;
-    // A recusa de entrega chega depois, por evento.
+    // A delivery refusal arrives later, as an event.
     Ok(failure.recv_timeout(Duration::from_secs(1)).is_err())
 }
 
@@ -117,23 +126,23 @@ fn show(message: &str) -> Result<bool> {
 mod tests {
     use super::*;
 
-    /// Mostra um toast de verdade e toca o som:
+    /// Shows a real toast and plays the sound:
     /// `cargo test real_toast -- --ignored --nocapture`.
     #[test]
-    #[ignore = "mostra uma notificação nesta máquina"]
+    #[ignore = "shows a notification on this machine"]
     fn real_toast() {
         init();
         let notifier =
             ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(AUMID)).unwrap();
-        println!("Setting antes: {:?}", notifier.Setting());
-        let result = show("Foco concluído. Hora da pausa curta.");
+        println!("Setting before: {:?}", notifier.Setting());
+        let result = show("Focus finished. Time for a short break.");
         sound();
         println!("show: {result:?}");
-        println!("Setting depois: {:?}", notifier.Setting());
+        println!("Setting after: {:?}", notifier.Setting());
         let history = ToastNotificationManager::History()
             .and_then(|history| history.GetHistoryWithId(&HSTRING::from(AUMID)))
             .and_then(|toasts| toasts.Size());
-        println!("toasts no histórico: {history:?}");
+        println!("toasts in the history: {history:?}");
         assert!(result.unwrap());
     }
 }

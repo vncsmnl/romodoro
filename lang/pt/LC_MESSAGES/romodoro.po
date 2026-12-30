@@ -1,0 +1,81 @@
+# Portuguese texts of the interface. tests/translations.rs checks that none is missing.
+msgid ""
+msgstr ""
+"Language: pt\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Pill mode"
+msgstr "Modo pílula"
+
+msgid "Always on top"
+msgstr "Sempre no topo"
+
+msgid "Minimize"
+msgstr "Minimizar"
+
+msgid "Close"
+msgstr "Fechar"
+
+msgid "Notice: {}"
+msgstr "Aviso: {}"
+
+msgid "Close notice"
+msgstr "Fechar aviso"
+
+msgid "Expand window"
+msgstr "Expandir janela"
+
+msgid "Clock"
+msgstr "Relógio"
+
+msgid "Stopwatch"
+msgstr "Cronômetro"
+
+msgid "Pomodoro"
+msgstr "Pomodoro"
+
+msgid "running"
+msgstr "em andamento"
+
+msgid "paused"
+msgstr "pausado"
+
+msgid "Start stopwatch"
+msgstr "Iniciar cronômetro"
+
+msgid "Pause stopwatch"
+msgstr "Pausar cronômetro"
+
+msgid "Reset stopwatch"
+msgstr "Reiniciar cronômetro"
+
+msgid "Record lap"
+msgstr "Registrar volta"
+
+msgid "Lap {}"
+msgstr "Volta {}"
+
+msgid "Lap {}, total {}, difference {}"
+msgstr "Volta {}, total {}, diferença {}"
+
+msgid "Start Pomodoro"
+msgstr "Iniciar Pomodoro"
+
+msgid "Pause Pomodoro"
+msgstr "Pausar Pomodoro"
+
+msgid "Reset stage"
+msgstr "Reiniciar etapa"
+
+msgid "Skip stage"
+msgstr "Pular etapa"
+
+msgid "Pomodoro stage progress"
+msgstr "Progresso da etapa do Pomodoro"
+
+msgid "{}% left"
+msgstr "{}% restante"
+
+msgid "{} of 4 focuses completed in the cycle"
+msgstr "{} de 4 focos concluídos no ciclo"

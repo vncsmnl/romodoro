@@ -9,7 +9,7 @@ pages:
     documents: [README.md, Cargo.toml, build/Invoke-Tests.ps1, .github/workflows/ci.yml]
   - path: architecture.md
     mode: explanation
-    documents: [src/**, ui/**, assets/**, build.rs, Cargo.toml, .cargo/config.toml]
+    documents: [src/**, ui/**, lang/**, assets/**, build.rs, Cargo.toml, .cargo/config.toml]
   - path: how-to/use-timers.md
     mode: how-to
     documents: [src/**, ui/**]

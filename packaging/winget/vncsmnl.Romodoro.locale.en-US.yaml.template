@@ -9,7 +9,7 @@ PackageUrl: https://github.com/vncsmnl/romodoro
 License: MIT
 LicenseUrl: https://github.com/vncsmnl/romodoro/blob/v{{VERSION}}/LICENSE
 ShortDescription: Clock, stopwatch and Pomodoro timer in a compact desktop window.
-Description: Clock, stopwatch and Pomodoro timer in a small window that can stay on top of other applications. The interface is in Brazilian Portuguese.
+Description: Clock, stopwatch and Pomodoro timer in a small window that can stay on top of other applications. Available in English and Portuguese, following the system language.
 Tags:
 - clock
 - pomodoro

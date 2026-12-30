@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use super::Stage;
 
-/// Atraso acima do qual a etapa seguinte fica pausada (computador suspenso).
+/// Delay above which the next stage stays paused (computer was asleep).
 pub const MAX_LATE: Duration = Duration::from_secs(60);
 
 const FOCUSES_PER_CYCLE: u8 = 4;
@@ -24,7 +24,7 @@ pub struct Completion {
 #[derive(Debug)]
 pub struct Pomodoro {
     stage: Stage,
-    /// Tempo que faltava em `started_at` (ou agora, se pausado).
+    /// Time that was left at `started_at` (or now, if paused).
     remaining: Duration,
     started_at: Option<Duration>,
     cycle_done: u8,
@@ -50,7 +50,7 @@ impl Pomodoro {
         self.started_at.is_some()
     }
 
-    /// Focos concluídos no ciclo atual, de 0 a 4 (fica em 4 durante a pausa longa).
+    /// Focuses completed in the current cycle, 0 to 4 (stays at 4 during the long break).
     pub fn cycle_done(&self) -> u8 {
         self.cycle_done
     }
@@ -62,7 +62,7 @@ impl Pomodoro {
         }
     }
 
-    /// Segundos a exibir, arredondados para cima: 0 só quando acabou.
+    /// Seconds to show, rounded up: 0 only when it is over.
     pub fn seconds_left(&self, now: Duration) -> u64 {
         let left = self.remaining(now);
         left.as_secs() + u64::from(left.subsec_nanos() > 0)
@@ -82,7 +82,7 @@ impl Pomodoro {
         self.started_at = None;
     }
 
-    /// Não conta como foco concluído. A etapa seguinte sempre começa a correr.
+    /// Does not count as a completed focus. The next stage always starts running.
     pub fn skip(&mut self, now: Duration) {
         let next = match self.stage {
             Stage::Focus => Stage::ShortBreak,
@@ -92,8 +92,8 @@ impl Pomodoro {
         self.started_at = Some(now);
     }
 
-    /// Conclui no máximo uma etapa vencida. A seguinte conta a partir do fim
-    /// da anterior, ou fica inteira e pausada se o atraso passou de `MAX_LATE`.
+    /// Completes at most one expired stage. The next one counts from the end
+    /// of the previous one, or stays full and paused if the delay exceeds `MAX_LATE`.
     pub fn advance(&mut self, now: Duration) -> Option<Completion> {
         let deadline = self.started_at? + self.remaining;
         let late = now.checked_sub(deadline)?;

@@ -35,11 +35,11 @@ component Tab inherits Press {
 
 export component TabBar inherits Rectangle {
     in property <int> selected;
-    // índice, veio do teclado, a aba tinha o foco
+    // index, came from the keyboard, the tab had the focus
     callback select(int, bool, bool);
 
     property <length> slot: (self.width - 8px) / 3;
-    // posição em "abas": assim redimensionar a janela não anima o indicador
+    // position in "tabs": this way resizing the window does not animate the indicator
     property <float> position: self.selected;
     animate position { duration: Motion.tab; easing: Motion.bounce-soft; }
 
@@ -57,9 +57,9 @@ export component TabBar inherits Rectangle {
     }
 
     for tab[index] in [
-        { icon: Icons.clock, text: "Relógio" },
-        { icon: Icons.stopwatch, text: "Cronômetro" },
-        { icon: Icons.tomato, text: "Pomodoro" },
+        { icon: Icons.clock, text: @tr("Clock") },
+        { icon: Icons.stopwatch, text: @tr("Stopwatch") },
+        { icon: Icons.tomato, text: @tr("Pomodoro") },
     ]: Tab {
         x: 4px + index * root.slot;
         y: 4px;

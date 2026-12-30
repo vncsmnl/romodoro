@@ -54,7 +54,7 @@ component LapRow inherits Rectangle {
     }
 
     accessible-role: text;
-    accessible-label: "Volta " + self.lap.number + ", total " + self.lap.total + ", diferença " + self.lap.delta;
+    accessible-label: @tr("Lap {}, total {}, difference {}", self.lap.number, self.lap.total, self.lap.delta);
 
     Timer {
         interval: 16ms;
@@ -82,7 +82,7 @@ component LapRow inherits Rectangle {
             x: 4px;
             height: 100%;
             vertical-alignment: center;
-            text: "Volta " + root.lap.number;
+            text: @tr("Lap {}", root.lap.number);
             color: Theme.muted;
             font-size: 12px;
             accessible-role: none;
@@ -117,7 +117,7 @@ export component StopwatchScreen inherits Rectangle {
     property <bool> has-laps: App.laps.length > 0;
     property <length> size: min(88px, (self.width - 32px) / max(5.0, App.stopwatch-time.character-count * 0.62), self.height / 5.4);
     property <length> time-height: self.size * 1.2;
-    // sem voltas o bloco fica centrado; com voltas sobe para dar lugar à lista
+    // without laps the block is centered; with laps it moves up to make room for the list
     property <length> top: self.has-laps ? max(0px, min(24px, (self.height - 280px) / 4)) : max(0px, (self.height - self.time-height - 118px) / 2 - 8px);
     property <duration> slide;
     animate top { duration: self.slide; easing: Motion.out; }
@@ -162,7 +162,7 @@ export component StopwatchScreen inherits Rectangle {
             x: 0px;
             y: 10px;
             icon: Icons.reset;
-            label: "Reiniciar cronômetro";
+            label: @tr("Reset stopwatch");
             enabled: App.can-reset;
             activate => { App.reset(); }
         }
@@ -172,21 +172,21 @@ export component StopwatchScreen inherits Rectangle {
             primary: true;
             solid: true;
             icon: App.stopwatch-running ? Icons.pause : Icons.play;
-            label: App.stopwatch-running ? "Pausar cronômetro" : "Iniciar cronômetro";
+            label: App.stopwatch-running ? @tr("Pause stopwatch") : @tr("Start stopwatch");
             activate => { App.toggle(); }
         }
         RoundButton {
             x: 156px;
             y: 10px;
             icon: Icons.lap;
-            label: "Registrar volta";
+            label: @tr("Record lap");
             enabled: App.stopwatch-running;
             activate => { App.lap(); }
         }
     }
 
     if root.has-laps: list := Flickable {
-        // indicador de rolagem
+        // scroll indicator
         property <length> content: App.laps.length * 32px;
         width: min(parent.width - 32px, 480px);
         x: (parent.width - self.width) / 2;
@@ -217,7 +217,7 @@ export component PomodoroScreen inherits Rectangle {
     property <length> top: max(0px, (self.height - self.ring-size - 80px) / 2);
     property <bool> compact: self.ring-size < 160px;
 
-    // Troca do rótulo da etapa: some, troca no meio e volta. Só `animate`, para respeitar "reduzir movimento".
+    // Stage label change: fades out, swaps halfway and comes back. Only `animate`, to respect "reduce motion".
     property <string> stage-text: App.stage-text;
     property <string> stage-new;
     property <string> stage-old;
@@ -276,7 +276,7 @@ export component PomodoroScreen inherits Rectangle {
             width: 50px;
             height: 8px;
             accessible-role: text;
-            accessible-label: App.cycle-done + " de 4 focos concluídos no ciclo";
+            accessible-label: @tr("{} of 4 focuses completed in the cycle", App.cycle-done);
             for i in 4: Rectangle {
                 property <bool> done: i < App.cycle-done;
                 x: i * 14px + (self.done ? 0px : 1px);
@@ -300,7 +300,7 @@ export component PomodoroScreen inherits Rectangle {
             x: 0px;
             y: 10px;
             icon: Icons.reset;
-            label: "Reiniciar etapa";
+            label: @tr("Reset stage");
             enabled: App.can-reset;
             activate => { App.reset(); }
         }
@@ -309,7 +309,7 @@ export component PomodoroScreen inherits Rectangle {
             primary: true;
             solid: true;
             icon: App.pomodoro-running ? Icons.pause : Icons.play;
-            label: App.pomodoro-running ? "Pausar Pomodoro" : "Iniciar Pomodoro";
+            label: App.pomodoro-running ? @tr("Pause Pomodoro") : @tr("Start Pomodoro");
             activate => { App.toggle(); }
         }
         RoundButton {
@@ -317,7 +317,7 @@ export component PomodoroScreen inherits Rectangle {
             y: 10px;
             icon: Icons.skip;
             solid: true;
-            label: "Pular etapa";
+            label: @tr("Skip stage");
             activate => { App.skip(); }
         }
     }

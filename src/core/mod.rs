@@ -1,8 +1,9 @@
-//! Regras puras dos temporizadores, sem interface nem sistema.
-//! O instante monotônico (`now`) é sempre um argumento; nada aqui lê o relógio.
+//! Pure timer rules, with no interface or system code.
+//! The monotonic instant (`now`) is always an argument; nothing here reads the clock.
 
 pub mod controller;
 pub mod format;
+pub mod lang;
 pub mod pomodoro;
 pub mod stopwatch;
 
