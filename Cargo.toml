@@ -1,0 +1,30 @@
+[package]
+name = "romodoro"
+version = "0.5.0"
+edition = "2024"
+rust-version = "1.95"
+description = "Relógio, cronômetro e Pomodoro em uma janela compacta."
+repository = "https://github.com/vncsmnl/romodoro"
+publish = false
+
+[dependencies]
+slint = { version = "1.19.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "accessibility"] }
+
+[build-dependencies]
+slint-build = "1.19.1"
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.release.package.i-slint-renderer-software]
+opt-level = 3
