@@ -2,6 +2,19 @@
 
 All notable changes to Romodoro are documented here. Release notes are generated from the version heading that matches the Git tag.
 
+## [Unreleased]
+
+### Added
+
+- Linux packages in `.deb` (Debian 12, Ubuntu 22.04 or later) and `.rpm` (Fedora, openSUSE Leap 16 or later) for x64 and arm64. They install the dependencies, the menu entry and the icon.
+- macOS disk images (`.dmg`) for Intel and Apple Silicon.
+
+The `tar.gz` archives are still available for both systems.
+
+### Fixed
+
+- The README now lists every library the Linux `tar.gz` needs.
+
 ## [1.0.0] - 2026-12-30
 
 ### Changed

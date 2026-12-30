@@ -11,12 +11,24 @@ Os pacotes estão na [página de releases](https://github.com/vncsmnl/romodoro/r
 | Sistema | Arquivo |
 |---|---|
 | Windows 10 (1809) ou posterior | `Romodoro-win-x64-setup.exe`, `-x86-` ou `-arm64-` |
-| Linux (glibc 2.35 ou posterior) | `Romodoro-linux-x64.tar.gz` ou `-arm64` |
-| macOS 11 ou posterior | `Romodoro-macos-arm64.tar.gz` (Apple Silicon) ou `-x64` (Intel) |
+| Debian 12, Ubuntu 22.04 ou posteriores | `Romodoro-linux-x64.deb` ou `-arm64` |
+| Fedora e openSUSE Leap 16 ou posterior | `Romodoro-linux-x64.rpm` ou `-arm64` |
+| Outro Linux (glibc 2.35 ou posterior) | `Romodoro-linux-x64.tar.gz` ou `-arm64` |
+| macOS 11 ou posterior | `Romodoro-macos-arm64.dmg` (Apple Silicon) ou `-x64` (Intel) |
 
 **Windows.** Execute o instalador. Não é preciso instalar .NET nem outro runtime. O instalador não é assinado, então o SmartScreen pode pedir confirmação.
 
-**Linux.** Extraia e copie o executável, o atalho e o ícone para o seu usuário:
+**Linux.** Na pasta do download, instale o pacote da sua distribuição. As dependências vêm junto:
+
+```bash
+sudo apt install ./Romodoro-linux-x64.deb                           # Debian e Ubuntu
+sudo dnf install ./Romodoro-linux-x64.rpm                           # Fedora
+sudo zypper install --allow-unsigned-rpm ./Romodoro-linux-x64.rpm   # openSUSE
+```
+
+Os pacotes não são assinados. O `.rpm` não serve para RHEL, AlmaLinux e Rocky 9, que têm uma glibc mais antiga.
+
+Nas outras distribuições, extraia o `tar.gz` e copie o executável, o atalho e o ícone para o seu usuário:
 
 ```bash
 tar -xzf Romodoro-linux-x64.tar.gz
@@ -26,9 +38,9 @@ install -Dm644 romodoro.desktop ~/.local/share/applications/romodoro.desktop
 install -Dm644 romodoro.png ~/.local/share/icons/hicolor/512x512/apps/romodoro.png
 ```
 
-Em Debian e Ubuntu, o app usa `libfontconfig1` e `libxkbcommon0` (no X11, também `libxkbcommon-x11-0`). Para as notificações, `libnotify-bin`; para o som, `canberra-gtk-play` ou `paplay`.
+Com o `tar.gz`, as dependências ficam por sua conta: fontconfig, libxkbcommon e, no X11, também libxkbcommon-x11, libX11, libX11-xcb, libxcb, libXcursor e libXi. As notificações usam o `notify-send`; o som, `canberra-gtk-play` ou `paplay`.
 
-**macOS.** Extraia e arraste `Romodoro.app` para Aplicativos. O app não é notarizado: na primeira vez, o sistema bloqueia a abertura. Libere em Ajustes do Sistema > Privacidade e Segurança > Abrir Mesmo Assim.
+**macOS.** Abra o `.dmg` e arraste o Romodoro para Aplicativos. O `tar.gz` traz o mesmo app. O app não é notarizado: na primeira vez, o sistema bloqueia a abertura. Libere em Ajustes do Sistema > Privacidade e Segurança > Abrir Mesmo Assim.
 
 ## Usar
 
