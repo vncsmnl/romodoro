@@ -4,7 +4,7 @@ on:
   push:
     tags:
       - "v*.*.*"
-  # Execução manual: compila, empacota e testa tudo, sem publicar.
+  # Manual run: compiles, packages and tests everything, without publishing.
   workflow_dispatch:
 
 permissions:
@@ -14,14 +14,14 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
-# Não definir RUSTFLAGS: substituiria as opções de .cargo/config.toml (CRT estático).
+# Do not set RUSTFLAGS: it would replace the options in .cargo/config.toml (static CRT).
 env:
   RUST_TOOLCHAIN: "1.100.1"
   CARGO_TERM_COLOR: always
 
 jobs:
   validate:
-    name: Validar versão e CHANGELOG
+    name: Check version and CHANGELOG
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -58,8 +58,8 @@ jobs:
           - { package: win-x64, os: windows, arch: x64, runner: windows-2025, target: x86_64-pc-windows-msvc }
           - { package: win-x86, os: windows, arch: x86, runner: windows-2025, target: i686-pc-windows-msvc }
           - { package: win-arm64, os: windows, arch: arm64, runner: windows-11-arm, target: aarch64-pc-windows-msvc }
-          # Ubuntu mais antigo ainda suportado, para exigir a menor glibc possível.
-          # O GitHub remove o 22.04 em 17/04/2027; ver docs/release.md.
+          # Oldest Ubuntu still supported, to require the lowest possible glibc.
+          # GitHub removes 22.04 on April 17, 2027; see docs/release.md.
           - { package: linux-x64, os: linux, arch: x64, runner: ubuntu-22.04, target: x86_64-unknown-linux-gnu }
           - { package: linux-arm64, os: linux, arch: arm64, runner: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu }
           - { package: macos-x64, os: macos, arch: x64, runner: macos-15-intel, target: x86_64-apple-darwin }
@@ -74,7 +74,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Dependências de sistema do Linux
+      - name: Linux system dependencies
         if: matrix.os == 'linux'
         run: |
           sudo apt-get update
@@ -91,7 +91,7 @@ jobs:
         with:
           key: ${{ matrix.target }}
 
-      - name: Compilar
+      - name: Build
         shell: bash
         run: cargo build --locked --release --target "$TARGET"
 
@@ -100,7 +100,7 @@ jobs:
         shell: pwsh
         run: ./build/Install-InnoSetup.ps1
 
-      - name: Instalador do Windows
+      - name: Windows installer
         if: matrix.os == 'windows'
         shell: pwsh
         run: |
@@ -109,16 +109,16 @@ jobs:
           $installer = ./build/Build-Installer.ps1 -Architecture $env:ARCH -ExePath $exe -Version $env:VERSION -OutputDirectory dist
           ./installer/tests/Verify-Installer.ps1 -InstallerPath $installer -ExePath $exe -Version $env:VERSION -Architecture $env:ARCH
 
-      - name: Pacote Linux ou macOS
+      - name: Linux or macOS packages
         if: matrix.os != 'windows'
         run: |
           bash build/package-unix.sh "$OS_NAME" "$ARCH" "target/$TARGET/release/romodoro" "$VERSION" dist
 
-      - name: Instalar e abrir o .deb e o .rpm
+      - name: Install and open the .deb and .rpm
         if: matrix.os == 'linux'
         run: bash installer/tests/verify-linux-packages.sh dist "$ARCH" "$VERSION"
 
-      - name: Montar o .dmg e abrir o app
+      - name: Mount the .dmg and open the app
         if: matrix.os == 'macos'
         run: bash installer/tests/verify-macos-dmg.sh "dist/Romodoro-macos-$ARCH.dmg" "$ARCH" "$VERSION"
 
@@ -129,7 +129,7 @@ jobs:
           if-no-files-found: error
 
   winget:
-    name: Manifesto WinGet
+    name: WinGet manifest
     needs: [validate, build]
     runs-on: windows-2025
     timeout-minutes: 15
@@ -144,7 +144,7 @@ jobs:
           path: installers
           pattern: Romodoro-win-*
           merge-multiple: true
-      - name: Gerar, validar e compactar
+      - name: Generate, validate and compress
         shell: pwsh
         run: |
           ./build/New-WinGetManifest.ps1 -Version $env:VERSION `
@@ -164,7 +164,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    name: Publicar no GitHub
+    name: Publish on GitHub
     needs: [validate, build, winget]
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04

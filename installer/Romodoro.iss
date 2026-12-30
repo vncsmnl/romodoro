@@ -12,7 +12,7 @@
 #endif
 
 [Setup]
-; Não mudar o AppId: é ele que faz a atualização sobre as versões anteriores.
+; Do not change the AppId: it is what upgrades over previous versions.
 AppId={{A28F1D55-3B05-4E3C-9F50-6D58C3C8A1D2}
 AppName=Romodoro
 AppVersion={#AppVersion}
@@ -22,7 +22,7 @@ DefaultDirName={autopf}\Romodoro
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
 MinVersion=10.0.17763
-; HKCU e {localappdata} abaixo são intencionais (limpeza da identidade do toast).
+; HKCU and {localappdata} below are intentional (cleanup of the toast identity).
 UsedUserAreasWarning=no
 #if Architecture == "x64"
 ArchitecturesAllowed=x64compatible
@@ -32,11 +32,11 @@ ArchitecturesAllowed=arm64
 ArchitecturesInstallIn64BitMode=arm64
 #elif Architecture == "x86"
 ArchitecturesAllowed=x86compatible
-; Até a 0.4.0 o pacote x86 instalava em modo 64 bits no Windows de 64 bits. Mantido para
-; atualizar sobre a mesma pasta e chave; em 32 bits ficariam duas instalações.
+; Up to 0.4.0 the x86 package installed in 64-bit mode on 64-bit Windows. Kept in order to
+; upgrade over the same folder and key; in 32-bit mode there would be two installations.
 ArchitecturesInstallIn64BitMode=x64compatible arm64
 #else
-  #error Arquitetura desconhecida
+  #error Unknown architecture
 #endif
 SetupIconFile=..\assets\images\romodoro.ico
 UninstallDisplayIcon={app}\Romodoro.exe
@@ -59,8 +59,8 @@ Name: "portuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [InstallDelete]
-; Arquivos das versões 0.3.0 e 0.4.0 (.NET + Avalonia). Lista exata, sem curingas,
-; para nunca apagar um arquivo que a pessoa tenha posto na pasta.
+; Files of versions 0.3.0 and 0.4.0 (.NET + Avalonia). Exact list, without wildcards,
+; so as never to delete a file that the person has put in the folder.
 Type: files; Name: "{app}\Avalonia.Base.dll"
 Type: files; Name: "{app}\Avalonia.Controls.dll"
 Type: files; Name: "{app}\Avalonia.DesignerSupport.dll"
@@ -98,10 +98,10 @@ Type: files; Name: "{app}\libSkiaSharp.dll"
 Type: files; Name: "{app}\libSkiaSharp.pdb"
 
 [Registry]
-; O app registra estes dois itens para mostrar notificações; o instalador não os cria,
-; só os remove na desinstalação. As preferências ficam. Como o desinstalador roda como
-; administrador, numa conta comum que elevou com outra senha o HKCU e o LOCALAPPDATA
-; são os da conta administradora, e os itens da pessoa permanecem.
+; The app writes these two items to show notifications; the installer does not create them,
+; it only removes them on uninstall. The preferences stay. Because the uninstaller runs as
+; administrator, for a standard account that elevated with another password HKCU and LOCALAPPDATA
+; are those of the administrator account, and the person's items remain.
 Root: HKCU; Subkey: "Software\Classes\AppUserModelId\vncsmnl.Romodoro"; Flags: dontcreatekey uninsdeletekey
 
 [UninstallDelete]

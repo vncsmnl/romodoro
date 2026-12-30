@@ -1,4 +1,4 @@
-# Roda todos os testes de empacotamento e release (PowerShell 7).
+# Runs all packaging and release tests (PowerShell 7).
 $ErrorActionPreference = 'Stop'
 foreach ($test in Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'tests') -Filter '*.Tests.ps1') {
     & $test.FullName

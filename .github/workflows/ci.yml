@@ -14,15 +14,15 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# Não definir RUSTFLAGS: substituiria as opções de .cargo/config.toml (CRT estático).
+# Do not set RUSTFLAGS: it would replace the options in .cargo/config.toml (static CRT).
 env:
   RUST_TOOLCHAIN: "1.100.1"
   CARGO_TERM_COLOR: always
 
 jobs:
-  # Caminho crítico: clippy e testes são jobs paralelos e o `cargo build` reaproveita o que os testes compilaram.
+  # Critical path: clippy and tests are parallel jobs, and `cargo build` reuses what the tests compiled.
   fmt:
-    name: Formatação
+    name: Formatting
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -47,7 +47,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Dependências de sistema do Linux
+      - name: Linux system dependencies
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
@@ -67,11 +67,11 @@ jobs:
         if: matrix.task == 'clippy'
         run: cargo clippy --locked --all-targets -- -D warnings
 
-      - name: Testes
+      - name: Tests
         if: matrix.task == 'test'
         run: cargo test --locked
 
-      - name: Compilar o aplicativo para empacotar
+      - name: Build the app to package
         if: matrix.task == 'test'
         run: cargo build --locked
 
@@ -80,33 +80,33 @@ jobs:
         shell: pwsh
         run: ./build/Install-InnoSetup.ps1
 
-      - name: Instalador real (instala, atualiza e desinstala)
+      - name: Real installer (installs, upgrades and uninstalls)
         if: matrix.task == 'test' && runner.os == 'Windows'
         shell: pwsh
         run: |
           $version = ./build/Get-ReleaseInfo.ps1 -AllowUnreleased
           $exe = 'target/debug/romodoro.exe'
           $installer = ./build/Build-Installer.ps1 -Architecture x64 -ExePath $exe -Version $version -OutputDirectory dist
-          # O limite de tamanho vale para o release; o binário de depuração é maior.
+          # The size limit applies to the release; the debug binary is larger.
           ./installer/tests/Verify-Installer.ps1 -InstallerPath $installer -ExePath $exe -Version $version -Architecture x64 -MaxBytes 1GB
 
-      - name: Pacotes Linux ou macOS (instala ou monta, e abre o app)
+      - name: Linux or macOS packages (installs or mounts, and opens the app)
         if: matrix.task == 'test' && runner.os != 'Windows'
         run: |
           os=linux; arch=x64
           if [ "$RUNNER_OS" = macOS ]; then os=macos; arch=arm64; fi
-          # Sem os símbolos, o binário de depuração compacta rápido; ainda assim passa do limite do release.
+          # Without symbols the debug binary compresses fast; it still exceeds the release limit.
           strip -o "$RUNNER_TEMP/romodoro" target/debug/romodoro
           MAX_BYTES=1000000000 bash build/package-unix.sh "$os" "$arch" "$RUNNER_TEMP/romodoro" 0.0.0 dist
           if [ "$os" = macos ]; then
             bash installer/tests/verify-macos-dmg.sh "dist/Romodoro-macos-$arch.dmg" "$arch" 0.0.0
           else
-            # Compilado no Ubuntu 24.04, exige a glibc dele. O release testa as distribuições mais antigas.
+            # Built on Ubuntu 24.04, it needs that glibc. The release tests the older distributions.
             DEB_IMAGES=ubuntu:24.04 RPM_IMAGES=fedora:43 bash installer/tests/verify-linux-packages.sh dist "$arch" 0.0.0
           fi
 
   packaging:
-    name: Testes de empacotamento (${{ matrix.os }})
+    name: Packaging tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:

@@ -1,11 +1,11 @@
 # Rust
 target/
 
-# Saídas de empacotamento
+# Packaging output
 /dist/
 /artifacts/
 
-# Saídas do projeto C# antigo, ainda presentes em cópias locais
+# Output of the old C# project, still present in local copies
 /src/Romodoro/bin/
 /src/Romodoro/obj/
 /tests/Romodoro.Tests/bin/

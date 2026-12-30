@@ -28,7 +28,7 @@ try {
     Assert-True ((Get-Content -Raw -LiteralPath $notes).Trim() -eq '- shipped') 'release notes'
     Assert-Throws { & $scriptPath -Tag 'v1.2.4' -Root $work } 'a tag that differs from Cargo.toml must fail'
 
-    # O repositório real precisa passar na validação da execução manual.
+    # The real repository must pass the validation of the manual run.
     & $scriptPath -AllowUnreleased | Out-Null
 
     Write-Output 'PASS release info checks'

@@ -1,5 +1,5 @@
-# Instala o Inno Setup no executor de CI quando a imagem não o traz.
-# Versão fixa; o pacote do Chocolatey confere o SHA-256 do instalador embutido.
+# Installs Inno Setup on the CI runner when the image does not have it.
+# Pinned version; the Chocolatey package checks the SHA-256 of the embedded installer.
 $ErrorActionPreference = 'Stop'
 $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
 if (Test-Path -LiteralPath $iscc) { return }

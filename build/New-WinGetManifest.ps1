@@ -22,13 +22,13 @@ foreach ($installer in @(
     $file = Get-Item -LiteralPath $installer.Path
     if ($file.Extension -ne '.exe') { throw "Installer must be an EXE: $($installer.Path)" }
     $tokens["{{URL_$($installer.Key)}}"] = "https://github.com/$Repository/releases/download/v$Version/$($file.Name)"
-    # winget-pkgs usa o hash em maiúsculas.
+    # winget-pkgs uses the hash in uppercase.
     $tokens["{{SHA256_$($installer.Key)}}"] = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
 }
 
 $output = (New-Item -ItemType Directory -Force -Path $OutputDirectory).FullName
 $templates = Join-Path (Join-Path (Join-Path $PSScriptRoot '..') 'packaging') 'winget'
-# UTF-8 sem BOM nas duas pontas: o Windows PowerShell 5.1 estragaria os acentos.
+# UTF-8 without BOM on both ends: Windows PowerShell 5.1 would break the accents.
 $utf8 = [Text.UTF8Encoding]::new($false)
 foreach ($template in Get-ChildItem -LiteralPath $templates -Filter '*.template') {
     $content = [IO.File]::ReadAllText($template.FullName, $utf8)

@@ -10,7 +10,7 @@ $output = Join-Path $work 'manifest'
 New-Item -ItemType Directory -Force -Path $work | Out-Null
 
 try {
-    # Conteúdo diferente por arquitetura, para uma troca de hash ser percebida.
+    # Different content per architecture, so that a swapped hash is noticed.
     $installers = @{}
     foreach ($arch in 'x86', 'x64', 'arm64') {
         $installers[$arch] = Join-Path $work "Romodoro-win-$arch-setup.exe"

@@ -1,9 +1,9 @@
-# Lê a versão do Cargo.toml, confere a tag e extrai as notas do CHANGELOG.md.
+# Reads the version from Cargo.toml, checks the tag and extracts the notes from CHANGELOG.md.
 [CmdletBinding()]
 param(
-    # Vazio quando não há tag (execução manual).
+    # Empty when there is no tag (manual run).
     [string] $Tag,
-    # Aceita a seção [Unreleased] quando ainda não existe a da versão.
+    # Accepts the [Unreleased] section when the version does not have its own yet.
     [switch] $AllowUnreleased,
     [string] $NotesPath,
     [string] $Root = (Join-Path $PSScriptRoot '..')

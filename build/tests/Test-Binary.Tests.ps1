@@ -9,7 +9,7 @@ $scriptPath = Join-Path (Join-Path $PSScriptRoot '..') 'Test-Binary.ps1'
 $file = Join-Path ([IO.Path]::GetTempPath()) "romodoro-binary-$PID.exe"
 
 try {
-    # Cabeçalho mínimo: ponteiro para "PE" em 0x3C e o campo Machine logo depois.
+    # Minimal header: pointer to "PE" at 0x3C and the Machine field right after it.
     $bytes = [byte[]]::new(256)
     $bytes[0x3C] = 0x80
     $bytes[0x84] = 0x64

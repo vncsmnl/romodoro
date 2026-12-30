@@ -1,4 +1,4 @@
-# Compila o instalador do Windows e grava o SHA-256. Devolve o caminho do instalador.
+# Compiles the Windows installer and writes its SHA-256. Returns the path of the installer.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][ValidateSet('x86', 'x64', 'arm64')][string] $Architecture,
