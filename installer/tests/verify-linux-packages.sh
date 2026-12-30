@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# Instala o .deb e o .rpm em contêineres limpos, abre o app, confere a janela e desinstala.
+# Uso: bash installer/tests/verify-linux-packages.sh <pasta dos pacotes> <x64|arm64> <versão>
+# DEB_IMAGES e RPM_IMAGES trocam as distribuições. Precisa do Docker, na mesma arquitetura do pacote.
+set -euo pipefail
+
+dist=$(cd "$1" && { pwd -W 2>/dev/null || pwd; })
+name="Romodoro-linux-$2"
+version=$3
+read -ra deb_images <<< "${DEB_IMAGES:-ubuntu:22.04 debian:12}"
+read -ra rpm_images <<< "${RPM_IMAGES:-fedora:43 opensuse/leap:16.0}"
+images=("${deb_images[@]}" "${rpm_images[@]}")
+# No Git Bash, impede a troca de /caminho por C:/caminho nos argumentos do Docker.
+export MSYS_NO_PATHCONV=1
+
+display="romodoro-display-$$"
+logs=$(mktemp -d)
+trap 'docker rm -f -v "$display" >/dev/null 2>&1 || true; rm -rf "$logs"' EXIT
+
+# O servidor X fica em outro contêiner: instalado junto do app, ele traria as
+# bibliotecas do X11 e esconderia uma dependência esquecida no pacote.
+# Cada distribuição tem a sua tela, e a lista de janelas dela sai em windows-<tela>.
+docker run -d --name "$display" --ipc=shareable -v /tmp/.X11-unix ubuntu:24.04 bash -c '
+  apt-get update -qq && apt-get install -y -qq --no-install-recommends xvfb x11-utils >/dev/null || exit 1
+  for screen in $(seq "$0"); do Xvfb ":$screen" -ac -screen 0 1280x800x24 & done
+  while sleep 1; do
+    for screen in $(seq "$0"); do
+      xwininfo -display ":$screen" -root -tree > "/tmp/.X11-unix/windows-$screen" 2>/dev/null
+    done
+  done' "${#images[@]}" >/dev/null
+
+# Sem os recomendados: o app precisa abrir só com as dependências obrigatórias.
+# shellcheck disable=SC2016 # Quem expande as variáveis é o sh do contêiner.
+check='
+set -eu
+fail() { echo "$1" >&2; exit 1; }
+package=/packages/$1
+case "$package" in
+  *.deb)
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update -qq
+    apt-get install -y -qq --no-install-recommends "$package" >/dev/null
+    installed=$(dpkg-query -W -f "\${Version}" romodoro)
+    remove="apt-get remove -y -qq romodoro" ;;
+  *)
+    if command -v dnf >/dev/null; then
+      dnf install -y -q --setopt=install_weak_deps=False "$package" >/dev/null
+      remove="dnf remove -y -q romodoro"
+    else
+      zypper -n -q install --no-recommends --allow-unsigned-rpm "$package" >/dev/null
+      remove="zypper -n -q remove romodoro"
+    fi
+    installed=$(rpm -q --qf "%{VERSION}" romodoro) ;;
+esac
+[ "$installed" = "$2" ] || fail "versão instalada: $installed"
+files="/usr/bin/romodoro /usr/share/applications/romodoro.desktop /usr/share/icons/hicolor/512x512/apps/romodoro.png"
+for file in $files; do [ -f "$file" ] || fail "faltou $file"; done
+
+x=/tmp/.X11-unix
+tries=0
+until [ -S "$x/X${DISPLAY#:}" ]; do
+  tries=$((tries + 1)); [ $tries -lt 120 ] || fail "o Xvfb não abriu"; sleep 1
+done
+romodoro & app=$!
+tries=0
+until grep -q "\"Romodoro\"" "$x/windows-${DISPLAY#:}" 2>/dev/null; do
+  kill -0 $app 2>/dev/null || fail "o app fechou sozinho"
+  tries=$((tries + 1)); [ $tries -lt 30 ] || fail "nenhuma janela do Romodoro"; sleep 1
+done
+sleep 3
+kill $app 2>/dev/null || fail "o app fechou depois de abrir a janela"
+
+$remove >/dev/null
+for file in $files; do [ ! -e "$file" ] || fail "sobrou $file"; done
+'
+
+pids=()
+for i in "${!images[@]}"; do
+  package="$name.rpm"
+  if [ "$i" -lt "${#deb_images[@]}" ]; then package="$name.deb"; fi
+  docker run --rm --ipc="container:$display" --volumes-from "$display" -v "$dist:/packages:ro" \
+    -e DISPLAY=":$((i + 1))" "${images[$i]}" sh -c "$check" sh "$package" "$version" > "$logs/$i" 2>&1 &
+  pids+=($!)
+done
+
+failed=0
+for i in "${!images[@]}"; do
+  if wait "${pids[$i]}"; then
+    echo "PASS ${images[$i]}: instala, abre a janela e desinstala"
+  else
+    failed=1
+    echo "FALHOU ${images[$i]}" >&2
+    tail -n 20 "$logs/$i" >&2
+  fi
+done
+exit $failed

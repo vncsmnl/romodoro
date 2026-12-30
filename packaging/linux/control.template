@@ -1,0 +1,13 @@
+Package: romodoro
+Version: {{VERSION}}
+Architecture: {{ARCH}}
+Maintainer: Vinícius Manoel <59481808+vncsmnl@users.noreply.github.com>
+Installed-Size: {{SIZE_KB}}
+Section: utils
+Priority: optional
+Homepage: https://github.com/vncsmnl/romodoro
+Depends: libc6 (>= 2.35), libgcc-s1, libfontconfig1, libxkbcommon0, libxkbcommon-x11-0, libx11-6, libx11-xcb1, libxcb1, libxcursor1, libxi6, libwayland-client0
+Recommends: libnotify-bin, pulseaudio-utils | gnome-session-canberra, sound-theme-freedesktop
+Description: clock, stopwatch and Pomodoro timer
+ Clock, stopwatch and Pomodoro timer in one compact window that can stay
+ on top of the others. The interface is in Brazilian Portuguese.

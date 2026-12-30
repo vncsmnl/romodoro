@@ -51,7 +51,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pkg-config libfontconfig-dev libxkbcommon-dev libxcb-shape0-dev libxcb-xfixes0-dev
+          sudo apt-get install -y --no-install-recommends pkg-config libfontconfig-dev libxkbcommon-dev libxcb-shape0-dev libxcb-xfixes0-dev rpm
 
       - name: Rust
         shell: bash
@@ -90,13 +90,20 @@ jobs:
           # O limite de tamanho vale para o release; o binário de depuração é maior.
           ./installer/tests/Verify-Installer.ps1 -InstallerPath $installer -ExePath $exe -Version $version -Architecture x64 -MaxBytes 1GB
 
-      - name: Pacote Linux ou macOS (extrai e confere o bit de execução)
+      - name: Pacotes Linux ou macOS (instala ou monta, e abre o app)
         if: matrix.task == 'test' && runner.os != 'Windows'
         run: |
           os=linux; arch=x64
           if [ "$RUNNER_OS" = macOS ]; then os=macos; arch=arm64; fi
-          # O binário de depuração passa do limite do release.
-          MAX_BYTES=1000000000 bash build/package-unix.sh "$os" "$arch" target/debug/romodoro 0.0.0 dist
+          # Sem os símbolos, o binário de depuração compacta rápido; ainda assim passa do limite do release.
+          strip -o "$RUNNER_TEMP/romodoro" target/debug/romodoro
+          MAX_BYTES=1000000000 bash build/package-unix.sh "$os" "$arch" "$RUNNER_TEMP/romodoro" 0.0.0 dist
+          if [ "$os" = macos ]; then
+            bash installer/tests/verify-macos-dmg.sh "dist/Romodoro-macos-$arch.dmg" "$arch" 0.0.0
+          else
+            # Compilado no Ubuntu 24.04, exige a glibc dele. O release testa as distribuições mais antigas.
+            DEB_IMAGES=ubuntu:24.04 RPM_IMAGES=fedora:43 bash installer/tests/verify-linux-packages.sh dist "$arch" 0.0.0
+          fi
 
   packaging:
     name: Testes de empacotamento (${{ matrix.os }})

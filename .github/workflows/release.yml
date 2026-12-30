@@ -78,7 +78,7 @@ jobs:
         if: matrix.os == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pkg-config libfontconfig-dev libxkbcommon-dev libxcb-shape0-dev libxcb-xfixes0-dev
+          sudo apt-get install -y --no-install-recommends pkg-config libfontconfig-dev libxkbcommon-dev libxcb-shape0-dev libxcb-xfixes0-dev rpm
 
       - name: Rust
         shell: bash
@@ -113,6 +113,14 @@ jobs:
         if: matrix.os != 'windows'
         run: |
           bash build/package-unix.sh "$OS_NAME" "$ARCH" "target/$TARGET/release/romodoro" "$VERSION" dist
+
+      - name: Instalar e abrir o .deb e o .rpm
+        if: matrix.os == 'linux'
+        run: bash installer/tests/verify-linux-packages.sh dist "$ARCH" "$VERSION"
+
+      - name: Montar o .dmg e abrir o app
+        if: matrix.os == 'macos'
+        run: bash installer/tests/verify-macos-dmg.sh "dist/Romodoro-macos-$ARCH.dmg" "$ARCH" "$VERSION"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

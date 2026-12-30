@@ -2,58 +2,57 @@
 
 <!-- wikikit:front-door:start -->
 
-Relógio, cronômetro e Pomodoro em uma janela compacta, que pode ficar sempre no topo (exceto no Wayland). Escrito em Rust com Slint, para Windows, Linux e macOS. Interface em português do Brasil.
+A clock, stopwatch and Pomodoro timer in one compact window that can stay on top of the others. Written in Rust with Slint for Windows, Linux and macOS. The interface is in Brazilian Portuguese.
 
-## Baixar
+## Download
 
-Os pacotes estão na [página de releases](https://github.com/vncsmnl/romodoro/releases). Cada um acompanha um arquivo `.sha256`.
+Get the latest version from the [releases page](https://github.com/vncsmnl/romodoro/releases/latest).
 
-| Sistema | Arquivo |
+| System | File |
 |---|---|
-| Windows 10 (1809) ou posterior | `Romodoro-win-x64-setup.exe`, `-x86-` ou `-arm64-` |
-| Linux (glibc 2.35 ou posterior) | `Romodoro-linux-x64.tar.gz` ou `-arm64` |
-| macOS 11 ou posterior | `Romodoro-macos-arm64.tar.gz` (Apple Silicon) ou `-x64` (Intel) |
+| Windows 10 (1809) or later | `Romodoro-win-x64-setup.exe`, `-x86-` or `-arm64-` |
+| Debian 12, Ubuntu 22.04 or later | `Romodoro-linux-x64.deb` or `-arm64` |
+| Fedora, openSUSE Leap 16 or later | `Romodoro-linux-x64.rpm` or `-arm64` |
+| Other Linux (glibc 2.35 or later) | `Romodoro-linux-x64.tar.gz` or `-arm64` |
+| macOS 11 or later | `Romodoro-macos-arm64.dmg` (Apple Silicon) or `-x64` (Intel) |
 
-**Windows.** Execute o instalador. Não é preciso instalar .NET nem outro runtime. O instalador não é assinado, então o SmartScreen pode pedir confirmação.
+The packages are not signed by a trusted publisher, so your system may ask you to confirm:
 
-**Linux.** Extraia e copie o executável, o atalho e o ícone para o seu usuário:
+- **Windows:** SmartScreen may show a warning when you run the installer.
+- **macOS:** drag Romodoro to Applications and open it. Then allow it in System Settings > Privacy & Security > Open Anyway.
+- **Linux:** install the file from the download folder:
 
-```bash
-tar -xzf Romodoro-linux-x64.tar.gz
-cd Romodoro-linux-x64
-install -Dm755 romodoro ~/.local/bin/romodoro
-install -Dm644 romodoro.desktop ~/.local/share/applications/romodoro.desktop
-install -Dm644 romodoro.png ~/.local/share/icons/hicolor/512x512/apps/romodoro.png
-```
+  ```bash
+  sudo apt install ./Romodoro-linux-x64.deb                          # Debian, Ubuntu
+  sudo dnf install ./Romodoro-linux-x64.rpm                          # Fedora
+  sudo zypper install --allow-unsigned-rpm ./Romodoro-linux-x64.rpm  # openSUSE
+  ```
 
-Em Debian e Ubuntu, o app usa `libfontconfig1` e `libxkbcommon0` (no X11, também `libxkbcommon-x11-0`). Para as notificações, `libnotify-bin`; para o som, `canberra-gtk-play` ou `paplay`.
+<details>
+<summary>Libraries needed by the Linux <code>tar.gz</code></summary>
 
-**macOS.** Extraia e arraste `Romodoro.app` para Aplicativos. O app não é notarizado: na primeira vez, o sistema bloqueia a abertura. Libere em Ajustes do Sistema > Privacidade e Segurança > Abrir Mesmo Assim.
+fontconfig and libxkbcommon. On X11, also libxkbcommon-x11, libX11, libX11-xcb, libxcb, libXcursor and libXi. Notifications use `notify-send`; sound uses `canberra-gtk-play` or `paplay`.
 
-## Usar
+</details>
 
-- **Relógio:** hora e data locais.
-- **Cronômetro:** tempo total e voltas.
-- **Pomodoro:** 25 min de foco, 5 min de pausa curta e 15 min de pausa longa a cada 4 focos concluídos.
+## Shortcuts
 
-| Tecla | Ação |
+| Key | Action |
 |---|---|
-| `Espaço` | Iniciar ou pausar |
-| `R` | Reiniciar |
-| `L` | Registrar volta (com o cronômetro em andamento) |
-| `S` | Pular etapa |
-| `1`, `2`, `3` ou `Ctrl+1`, `Ctrl+2`, `Ctrl+3` | Relógio, Cronômetro, Pomodoro |
-| `Ctrl+M` | Modo pílula |
-| `Ctrl+T` | Sempre no topo (sem efeito no Wayland) |
-| `Esc` | Fechar o aviso ou sair da pílula |
+| `Space` | Start or pause |
+| `R` | Reset |
+| `L` | Record a lap |
+| `S` | Skip the Pomodoro stage |
+| `1`, `2`, `3` | Clock, stopwatch, Pomodoro |
+| `Ctrl+M` | Pill mode |
+| `Ctrl+T` | Always on top (no effect on Wayland) |
+| `Esc` | Close the notice or leave pill mode |
 
-No macOS, `Command` substitui `Ctrl`. O [guia de uso](docs/how-to/use-timers.md) detalha cada modo.
+On macOS, use `Command` instead of `Ctrl`.
 
-## Compilar
+## Build
 
-É preciso o Rust 1.95 ou posterior. No Windows, use a toolchain MSVC; no macOS, as ferramentas de linha de comando do Xcode.
-
-No Linux, instale antes as dependências de sistema (Debian e Ubuntu):
+You need Rust 1.95 or later, with the MSVC toolchain on Windows or the Xcode command line tools on macOS. On Debian and Ubuntu, install these first:
 
 ```bash
 sudo apt-get install pkg-config libfontconfig-dev libxkbcommon-dev libxcb-shape0-dev libxcb-xfixes0-dev
@@ -64,24 +63,12 @@ cargo run
 cargo test
 ```
 
-Leia a [documentação](docs/index.md) para a arquitetura e o processo de release.
+The [documentation](docs/index.md) (in Portuguese) covers usage, architecture and releases.
 
 <!-- wikikit:front-door:end -->
 
-## Tamanho e memória
+## License
 
-Medido no Windows 11 x64, com a janela aberta:
-
-| | Versão Rust | Versão .NET (artefato local de 19/09/2026) |
-|---|---|---|
-| Executável | cerca de 8,8 MB | precisa do runtime .NET à parte |
-| Memória em uso | cerca de 25 MB | 150 MB |
-| Memória privada | cerca de 5 MB | 131 MB |
-
-## Licença
-
-O código do Romodoro é distribuído sob a [licença MIT](LICENSE).
-
-A interface usa o [Slint](https://slint.dev) sob a licença `LicenseRef-Slint-Royalty-free-2.0` e a fonte Inter sob a [SIL Open Font License](assets/fonts/OFL.txt).
+[MIT](LICENSE). The interface uses [Slint](https://slint.dev) under `LicenseRef-Slint-Royalty-free-2.0` and the Inter font under the [SIL Open Font License](assets/fonts/OFL.txt).
 
 <a href="https://slint.dev"><img src="docs/images/made-with-slint.png" alt="Made with Slint" width="160"></a>

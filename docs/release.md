@@ -26,11 +26,24 @@ Se o Inno Setup não estiver no executor, o workflow instala a versão 6.7.1 pel
 |---|---|
 | Instalador Windows x64 e x86 | `windows-2025` |
 | Instalador Windows arm64 | `windows-11-arm` |
-| `tar.gz` Linux x64 e arm64 | `ubuntu-22.04`, `ubuntu-22.04-arm` |
-| `tar.gz` macOS x64 e arm64 | `macos-15-intel`, `macos-15` |
+| `.deb`, `.rpm` e `tar.gz` Linux x64 e arm64 | `ubuntu-22.04`, `ubuntu-22.04-arm` |
+| `.dmg` e `tar.gz` macOS x64 e arm64 | `macos-15-intel`, `macos-15` |
 | Manifestos WinGet (`.zip`) | `windows-2025` |
 
-Cada pacote tem um `.sha256`, e os instaladores e os `tar.gz` incluem o `LICENSE` (MIT). A execução falha se o executável passar de 10 MB no Windows ou 15 MB no Linux e no macOS, se o instalador não instalar, atualizar e desinstalar como esperado, ou se um pacote Unix perder o bit de execução.
+Cada pacote tem um `.sha256`, e todos os pacotes com o app incluem o `LICENSE` (MIT). A execução falha se o executável passar de 10 MB no Windows ou 15 MB no Linux e no macOS, se o instalador não instalar, atualizar e desinstalar como esperado, ou se um pacote Unix perder o bit de execução.
+
+### Testes dos pacotes de Linux e macOS
+
+- **`.deb` e `.rpm`:** `installer/tests/verify-linux-packages.sh` instala cada um em contêineres limpos (Ubuntu 22.04, Debian 12, Fedora 43 e openSUSE Leap 16), só com as dependências obrigatórias, espera a janela do app e desinstala. Vale para x64 e arm64.
+- **`.dmg`:** `installer/tests/verify-macos-dmg.sh` monta a imagem, confere a assinatura, a arquitetura e a versão, e abre o app copiado dela.
+
+O app carrega as bibliotecas do X11 e do Wayland só ao abrir, então elas não aparecem no `ldd`. Se uma atualização do Slint ou do winit passar a usar outra, acrescente-a em `packaging/linux/control.template` e em `packaging/linux/romodoro.spec`.
+
+Para repetir o teste do Linux na sua máquina, com o Docker aberto e os pacotes em `dist`:
+
+```bash
+bash installer/tests/verify-linux-packages.sh dist x64 x.y.z
+```
 
 ## WinGet
 
@@ -51,4 +64,4 @@ O teste do instalador semeia os arquivos antigos e a chave de desinstalação da
 ## Pendências
 
 - **Ubuntu 22.04:** o GitHub interrompe temporariamente esses executores em 23/03, 30/03, 06/04 e 13/04/2027 e os remove em 17/04/2027 ([aviso](https://github.com/actions/runner-images/issues/14254)). Antes disso, compile o Linux em um contêiner 22.04 ou passe para o 24.04, o que aumenta a glibc mínima para 2.39.
-- **Assinatura:** o instalador do Windows não é assinado e o app do macOS tem apenas assinatura ad hoc.
+- **Assinatura:** o instalador do Windows, o `.deb` e o `.rpm` não são assinados, e o app do macOS tem apenas assinatura ad hoc.
