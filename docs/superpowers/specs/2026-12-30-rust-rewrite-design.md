@@ -103,4 +103,4 @@ Estado em 30/12/2026: `corrigido` (com evidência), `sem objeto` (motivo) ou `re
 | 33 | Documentação desatualizada | corrigido | README, PRODUCT, CHANGELOG e docs/ reescritos |
 | 34 | Estilo e avisos não barram o CI | corrigido | Jobs de formatação e `clippy -D warnings` no CI |
 | 35 | Licença ausente / "Proprietary" no WinGet | decisão do dono | O repositório segue sem licença e o WinGet declara `Proprietary` |
-| 36 | Tamanho e memória excessivos | corrigido | Windows x64: 8,8 MB; 25 MB em uso e 5 MB privados, contra 150 MB e 131 MB |
+| 36 | Tamanho e memória excessivos | corrigido | Windows x64: 8,8 MB; 25 MB em uso e 5 MB privados, contra 150 MB e 131 MB. Linux x64: 12,6 MB. macOS não medido |

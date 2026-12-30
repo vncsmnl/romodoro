@@ -30,7 +30,7 @@ Se o Inno Setup não estiver no executor, o workflow instala a versão 6.7.1 pel
 | `tar.gz` macOS x64 e arm64 | `macos-15-intel`, `macos-15` |
 | Manifestos WinGet (`.zip`) | `windows-2025` |
 
-Cada pacote tem um `.sha256`. A execução falha se o executável passar de 10 MB, se o instalador não instalar, atualizar e desinstalar como esperado, ou se um pacote Unix perder o bit de execução.
+Cada pacote tem um `.sha256`. A execução falha se o executável passar de 10 MB no Windows ou 15 MB no Linux e no macOS, se o instalador não instalar, atualizar e desinstalar como esperado, ou se um pacote Unix perder o bit de execução.
 
 ## WinGet
 
