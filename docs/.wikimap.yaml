@@ -6,14 +6,14 @@ pages:
     documents: [README.md, docs/.wikimap.yaml, docs/**/*.md]
   - path: getting-started.md
     mode: tutorial
-    documents: [Romodoro.sln, Directory.Build.props, Directory.Packages.props, src/Romodoro/Romodoro.csproj, tests/Romodoro.Tests/Romodoro.Tests.csproj]
+    documents: [README.md, Cargo.toml, build/Invoke-Tests.ps1, .github/workflows/ci.yml]
   - path: architecture.md
     mode: explanation
-    documents: [src/**, tests/**]
+    documents: [src/**, ui/**, assets/**, build.rs, Cargo.toml, .cargo/config.toml]
   - path: how-to/use-timers.md
     mode: how-to
-    documents: [src/Romodoro/Views/**, src/Romodoro/Shell/**, src/Romodoro/Clock/**, src/Romodoro/Stopwatch/**, src/Romodoro/Pomodoro/**]
+    documents: [src/**, ui/**]
   - path: release.md
     mode: how-to
     adopted: true
-    documents: [docs/release.md, .github/workflows/release.yml, CHANGELOG.md]
+    documents: [docs/release.md, .github/workflows/release.yml, build/**, installer/**, packaging/**, CHANGELOG.md, LICENSE]

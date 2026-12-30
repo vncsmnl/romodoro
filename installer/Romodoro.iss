@@ -1,44 +1,53 @@
 #ifndef AppVersion
   #define AppVersion "0.0.0"
 #endif
-#ifndef RuntimeArchitecture
-  #define RuntimeArchitecture "x64"
+#ifndef Architecture
+  #define Architecture "x64"
 #endif
-#ifndef RuntimeVersion
-  #define RuntimeVersion "10.0.12"
-#endif
-#ifndef RuntimeUrl
-  #define RuntimeUrl "https://dotnet.microsoft.com/download/dotnet/thank-you/runtime-10.0.12-windows-x64-installer"
-#endif
-#ifndef RuntimeSha256
-  #define RuntimeSha256 ""
-#endif
-#ifndef PublishDir
-  #define PublishDir "publish"
+#ifndef SourceExe
+  #define SourceExe "..\target\release\romodoro.exe"
 #endif
 #ifndef OutputDir
-  #define OutputDir "artifacts"
+  #define OutputDir "..\dist"
 #endif
 
 [Setup]
+; Não mudar o AppId: é ele que faz a atualização sobre as versões anteriores.
 AppId={{A28F1D55-3B05-4E3C-9F50-6D58C3C8A1D2}
 AppName=Romodoro
 AppVersion={#AppVersion}
 AppPublisher=vncsmnl
+AppPublisherURL=https://github.com/vncsmnl/romodoro
 DefaultDirName={autopf}\Romodoro
-DefaultGroupName=Romodoro
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
-ArchitecturesAllowed=x86 x64compatible arm64
+MinVersion=10.0.17763
+; HKCU e {localappdata} abaixo são intencionais (limpeza da identidade do toast).
+UsedUserAreasWarning=no
+#if Architecture == "x64"
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+#elif Architecture == "arm64"
+ArchitecturesAllowed=arm64
+ArchitecturesInstallIn64BitMode=arm64
+#elif Architecture == "x86"
+ArchitecturesAllowed=x86compatible
+; Até a 0.4.0 o pacote x86 instalava em modo 64 bits no Windows de 64 bits. Mantido para
+; atualizar sobre a mesma pasta e chave; em 32 bits ficariam duas instalações.
 ArchitecturesInstallIn64BitMode=x64compatible arm64
+#else
+  #error Arquitetura desconhecida
+#endif
+SetupIconFile=..\assets\images\romodoro.ico
+UninstallDisplayIcon={app}\Romodoro.exe
 OutputDir={#OutputDir}
-OutputBaseFilename=Romodoro-win-{#RuntimeArchitecture}-setup
+OutputBaseFilename=Romodoro-win-{#Architecture}-setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayName=Romodoro
 VersionInfoCompany=vncsmnl
-VersionInfoDescription=Romodoro desktop timer
+VersionInfoDescription=Romodoro
 VersionInfoProductName=Romodoro
 VersionInfoVersion={#AppVersion}.0
 
@@ -47,79 +56,64 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "portuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional icons:"; Flags: unchecked
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+
+[InstallDelete]
+; Arquivos das versões 0.3.0 e 0.4.0 (.NET + Avalonia). Lista exata, sem curingas,
+; para nunca apagar um arquivo que a pessoa tenha posto na pasta.
+Type: files; Name: "{app}\Avalonia.Base.dll"
+Type: files; Name: "{app}\Avalonia.Controls.dll"
+Type: files; Name: "{app}\Avalonia.DesignerSupport.dll"
+Type: files; Name: "{app}\Avalonia.Desktop.dll"
+Type: files; Name: "{app}\Avalonia.Dialogs.dll"
+Type: files; Name: "{app}\Avalonia.Fonts.Inter.dll"
+Type: files; Name: "{app}\Avalonia.FreeDesktop.AtSpi.dll"
+Type: files; Name: "{app}\Avalonia.FreeDesktop.dll"
+Type: files; Name: "{app}\Avalonia.HarfBuzz.dll"
+Type: files; Name: "{app}\Avalonia.Markup.Xaml.dll"
+Type: files; Name: "{app}\Avalonia.Markup.dll"
+Type: files; Name: "{app}\Avalonia.Metal.dll"
+Type: files; Name: "{app}\Avalonia.MicroCom.dll"
+Type: files; Name: "{app}\Avalonia.Native.dll"
+Type: files; Name: "{app}\Avalonia.OpenGL.dll"
+Type: files; Name: "{app}\Avalonia.Remote.Protocol.dll"
+Type: files; Name: "{app}\Avalonia.Skia.dll"
+Type: files; Name: "{app}\Avalonia.Themes.Fluent.dll"
+Type: files; Name: "{app}\Avalonia.Vulkan.dll"
+Type: files; Name: "{app}\Avalonia.Win32.Automation.dll"
+Type: files; Name: "{app}\Avalonia.Win32.dll"
+Type: files; Name: "{app}\Avalonia.X11.dll"
+Type: files; Name: "{app}\Avalonia.dll"
+Type: files; Name: "{app}\HarfBuzzSharp.dll"
+Type: files; Name: "{app}\MicroCom.Runtime.dll"
+Type: files; Name: "{app}\Romodoro.deps.json"
+Type: files; Name: "{app}\Romodoro.dll"
+Type: files; Name: "{app}\Romodoro.runtimeconfig.json"
+Type: files; Name: "{app}\SkiaSharp.dll"
+Type: files; Name: "{app}\Tmds.DBus.Protocol.dll"
+Type: files; Name: "{app}\av_libglesv2.dll"
+Type: files; Name: "{app}\libHarfBuzzSharp.dll"
+Type: files; Name: "{app}\libHarfBuzzSharp.pdb"
+Type: files; Name: "{app}\libSkiaSharp.dll"
+Type: files; Name: "{app}\libSkiaSharp.pdb"
+
+[Registry]
+; O app registra estes dois itens para mostrar notificações; o instalador não os cria,
+; só os remove na desinstalação. As preferências ficam. Como o desinstalador roda como
+; administrador, numa conta comum que elevou com outra senha o HKCU e o LOCALAPPDATA
+; são os da conta administradora, e os itens da pessoa permanecem.
+Root: HKCU; Subkey: "Software\Classes\AppUserModelId\vncsmnl.Romodoro"; Flags: dontcreatekey uninsdeletekey
+
+[UninstallDelete]
+Type: files; Name: "{localappdata}\Romodoro\toast-icon.png"
 
 [Files]
-Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "Romodoro.exe"; Flags: ignoreversion
+Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\Romodoro"; Filename: "{app}\Romodoro.exe"
-Name: "{autodesktop}\Romodoro"; Filename: "{app}\Romodoro.exe"; Tasks: desktopicon
+Name: "{autoprograms}\Romodoro"; Filename: "{app}\Romodoro.exe"; AppUserModelID: "vncsmnl.Romodoro"
+Name: "{autodesktop}\Romodoro"; Filename: "{app}\Romodoro.exe"; AppUserModelID: "vncsmnl.Romodoro"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\Romodoro.exe"; Description: "Launch Romodoro"; Flags: nowait postinstall skipifsilent
-
-[Code]
-function HasRuntimeVersion(RootKey: Integer; ArchitectureKey: String): Boolean;
-var
-  KeyName: String;
-  VersionNames: TArrayOfString;
-  I: Integer;
-begin
-  Result := False;
-  KeyName := 'SOFTWARE\dotnet\Setup\InstalledVersions\' + ArchitectureKey + '\sharedfx\Microsoft.NETCore.App';
-  if RegGetValueNames(RootKey, KeyName, VersionNames) then
-  begin
-    for I := 0 to GetArrayLength(VersionNames) - 1 do
-    begin
-      if (Length(VersionNames[I]) >= 3) and (Copy(VersionNames[I], 1, 3) = '10.') then
-      begin
-        Result := True;
-        Exit;
-      end;
-    end;
-  end;
-end;
-
-function IsRequiredRuntimeInstalled(): Boolean;
-begin
-  Result := False;
-#if RuntimeArchitecture == "x86"
-  Result := HasRuntimeVersion(HKLM32, 'x86');
-#elif RuntimeArchitecture == "arm64"
-  Result := HasRuntimeVersion(HKLM64, 'arm64') or HasRuntimeVersion(HKLM32, 'arm64');
-#else
-  Result := HasRuntimeVersion(HKLM64, 'x64') or HasRuntimeVersion(HKLM32, 'x64');
-#endif
-end;
-
-function DownloadAndInstallRuntime(): String;
-var
-  RuntimePath: String;
-  ExitCode: Integer;
-begin
-  Result := '';
-  RuntimePath := ExpandConstant('{tmp}\dotnet-runtime-{#RuntimeArchitecture}.exe');
-  try
-    DownloadTemporaryFile('{#RuntimeUrl}', 'dotnet-runtime-{#RuntimeArchitecture}.exe', '{#RuntimeSha256}', nil);
-  except
-    Result := 'The .NET 10 runtime could not be downloaded or its SHA-256 verification failed.';
-    Exit;
-  end;
-
-  if not Exec(RuntimePath, '/install /quiet /norestart', '', SW_HIDE, ewWaitUntilTerminated, ExitCode) then
-  begin
-    Result := 'The .NET 10 runtime installer could not be started.';
-    Exit;
-  end;
-  if ExitCode <> 0 then
-    Result := Format('The .NET 10 runtime installer failed with exit code %d.', [ExitCode]);
-end;
-
-function PrepareToInstall(var NeedsRestart: Boolean): String;
-begin
-  Result := '';
-  if IsRequiredRuntimeInstalled() then
-    Exit;
-  Result := DownloadAndInstallRuntime();
-end;
+Filename: "{app}\Romodoro.exe"; Description: "{cm:LaunchProgram,Romodoro}"; Flags: nowait postinstall skipifsilent

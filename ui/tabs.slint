@@ -1,0 +1,74 @@
+import { Theme, Motion, Ui } from "theme.slint";
+import { Icon, Icons } from "icons.slint";
+import { Press } from "controls.slint";
+
+component Tab inherits Press {
+    in property <string> icon;
+    in property <string> text;
+    in property <bool> selected;
+    property <color> tone: self.selected ? Theme.accent : self.hovered || self.pressed ? Theme.text : Theme.muted;
+
+    accessible-role: tab;
+    accessible-item-selectable: true;
+    accessible-item-selected: self.selected;
+    focus-radius: 12px;
+
+    Icon {
+        x: (parent.width - self.width) / 2;
+        y: root.pressed ? 5px : 4px;
+        width: 20px;
+        d: root.icon;
+        color: root.tone;
+        animate y { duration: Motion.press; }
+    }
+    Text {
+        y: 26px;
+        width: parent.width;
+        horizontal-alignment: center;
+        text: root.text;
+        color: root.tone;
+        font-size: 11px;
+        font-weight: root.selected ? 600 : 500;
+        accessible-role: none;
+    }
+}
+
+export component TabBar inherits Rectangle {
+    in property <int> selected;
+    // índice, veio do teclado, a aba tinha o foco
+    callback select(int, bool, bool);
+
+    property <length> slot: (self.width - 8px) / 3;
+    // posição em "abas": assim redimensionar a janela não anima o indicador
+    property <float> position: self.selected;
+    animate position { duration: Motion.tab; easing: Motion.bounce-soft; }
+
+    height: 52px;
+    background: Theme.surface;
+    border-radius: 16px;
+
+    Rectangle {
+        x: 4px + root.position * root.slot;
+        y: 4px;
+        width: root.slot;
+        height: parent.height - 8px;
+        border-radius: 12px;
+        background: Theme.raised;
+    }
+
+    for tab[index] in [
+        { icon: Icons.clock, text: "Relógio" },
+        { icon: Icons.stopwatch, text: "Cronômetro" },
+        { icon: Icons.tomato, text: "Pomodoro" },
+    ]: Tab {
+        x: 4px + index * root.slot;
+        y: 4px;
+        width: root.slot;
+        height: parent.height - 8px;
+        icon: tab.icon;
+        text: tab.text;
+        label: tab.text;
+        selected: root.selected == index;
+        activate(keyboard) => { root.select(index, keyboard, self.focused); }
+    }
+}

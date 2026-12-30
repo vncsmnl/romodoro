@@ -1,0 +1,48 @@
+import { App } from "state.slint";
+
+export global Theme {
+    out property <color> background: #131416;
+    out property <color> surface: #1B1C1F;
+    out property <color> raised: #292B30;
+    out property <color> hover: #313339;
+    out property <color> border: #383B40;
+    out property <color> text: #F0F0F2;
+    out property <color> muted: #9699A3;
+    out property <color> disabled: #55585F;
+    out property <color> accent: #FF6661;
+    out property <color> accent-hover: #FF7D78;
+    out property <color> accent-pressed: #EB5752;
+    out property <color> accent-tint: #FF666124;
+    out property <color> danger: #C42B1C;
+}
+
+// Todas as durações e curvas do app. O Slint só desliga animações sozinho no Windows;
+// `App.reduced-motion` zera aqui, nos três sistemas, deslocamento, escala, morfose e comemoração.
+// Só o fade curto de cor (`hover`) continua.
+export global Motion {
+    property <bool> still: App.reduced-motion;
+    out property <duration> press: self.still ? 0ms : 60ms;
+    out property <duration> hover: 120ms;
+    out property <duration> release: self.still ? 0ms : 260ms;
+    out property <duration> tab: self.still ? 0ms : 280ms;
+    out property <duration> enter: self.still ? 0ms : 200ms;
+    out property <duration> stagger: self.still ? 0ms : 40ms;
+    out property <duration> banner: self.still ? 0ms : 200ms;
+    out property <duration> sweep: self.still ? 0ms : 280ms;
+    // inclui a antecipação; precisa caber nos 260 ms que o Rust espera
+    out property <duration> morph: self.still ? 0ms : 250ms;
+    out property <duration> celebrate: self.still ? 0ms : 600ms;
+    out property <easing> out: cubic-bezier(0.22, 1, 0.36, 1);
+    out property <easing> bounce-soft: spring(0.35);
+    out property <easing> bounce-strong: spring(0.5);
+}
+
+// Estado só da interface.
+export global Ui {
+    // troca de aba pelo teclado não anima a entrada
+    in-out property <bool> instant;
+    // muda para devolver o foco à raiz (atalhos continuam funcionando)
+    in-out property <int> refocus;
+    // troca de modo feita pela aba focada: não devolver o foco à raiz
+    in-out property <bool> keep-focus;
+}

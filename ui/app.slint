@@ -1,0 +1,363 @@
+import "../assets/fonts/Inter-Regular.ttf";
+import "../assets/fonts/Inter-Medium.ttf";
+import "../assets/fonts/Inter-SemiBold.ttf";
+import { Theme, Motion, Ui } from "theme.slint";
+import { Icons } from "icons.slint";
+import { Press, IconButton } from "controls.slint";
+import { TabBar } from "tabs.slint";
+import { ClockScreen, StopwatchScreen, PomodoroScreen } from "screens.slint";
+import { PillContent } from "pill.slint";
+import { App, Mode, Stage, Lap } from "state.slint";
+
+export { App, Mode, Stage, Lap }
+
+component Header inherits WindowMoveArea {
+    height: 48px;
+
+    TouchArea {
+        double-clicked => { App.toggle-pill(); }
+    }
+
+    Image {
+        x: 14px;
+        y: (parent.height - self.height) / 2;
+        width: 22px;
+        height: 22px;
+        source: @image-url("../assets/images/logo.png");
+        accessible-role: none;
+    }
+    Text {
+        x: 44px;
+        height: 100%;
+        vertical-alignment: center;
+        text: "Romodoro";
+        color: Theme.text;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    HorizontalLayout {
+        x: parent.width - self.width - 8px;
+        y: 4px;
+        width: 4 * 40px;
+        height: 40px;
+        IconButton {
+            icon: Icons.pill;
+            label: "Modo pílula";
+            activate => { App.toggle-pill(); }
+        }
+        IconButton {
+            icon: Icons.pin;
+            label: "Sempre no topo";
+            active: App.topmost;
+            accessible-checkable: true;
+            accessible-checked: App.topmost;
+            activate => { App.toggle-topmost(); }
+        }
+        IconButton {
+            icon: Icons.minimize;
+            label: "Minimizar";
+            activate => { App.minimize(); }
+        }
+        IconButton {
+            icon: Icons.close;
+            label: "Fechar";
+            danger: true;
+            activate => { App.close(); }
+        }
+    }
+}
+
+component Banner inherits Rectangle {
+    property <string> message: App.banner-text;
+    property <string> kept;
+    init => { self.kept = self.message; }
+    changed message => {
+        if (self.message != "") {
+            self.kept = self.message;
+        }
+    }
+
+    clip: true;
+
+    Rectangle {
+        y: 0px;
+        height: 48px;
+        background: Theme.surface;
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: Theme.border;
+
+        Rectangle {
+            x: 10px;
+            y: 14px;
+            width: 3px;
+            height: 20px;
+            border-radius: 1.5px;
+            background: Theme.accent;
+        }
+        Text {
+            x: 22px;
+            width: parent.width - 68px;
+            height: 100%;
+            vertical-alignment: center;
+            wrap: word-wrap;
+            overflow: elide;
+            text: root.kept;
+            color: Theme.text;
+            font-size: 12px;
+            accessible-role: text;
+            accessible-label: "Aviso: " + self.text;
+            accessible-live-region: polite;
+            accessible-action-default => { App.dismiss-banner(); }
+        }
+        IconButton {
+            x: parent.width - 44px;
+            y: 4px;
+            icon: Icons.close;
+            label: "Fechar aviso";
+            enabled: App.banner-text != "";
+            activate => { App.dismiss-banner(); }
+        }
+    }
+}
+
+component Expanded inherits Rectangle {
+    property <bool> has-banner: App.banner-text != "";
+    property <float> banner-t: self.has-banner ? 1 : 0;
+    animate banner-t { duration: Motion.banner; easing: Motion.out; }
+    property <length> content-y: 108px + self.banner-t * 56px;
+
+    Header {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+    }
+
+    TabBar {
+        x: 12px;
+        y: 52px;
+        width: parent.width - 24px;
+        selected: App.mode == Mode.clock ? 0 : App.mode == Mode.stopwatch ? 1 : 2;
+        select(index, keyboard, focused) => {
+            Ui.instant = keyboard;
+            // clicar na aba ativa não faz nada
+            if (index != self.selected) {
+                // a aba focada continua na tela e mantém o foco
+                Ui.keep-focus = focused;
+                App.select-mode(index == 0 ? Mode.clock : index == 1 ? Mode.stopwatch : Mode.pomodoro);
+            }
+        }
+    }
+
+    if root.banner-t > 0: Banner {
+        x: 12px;
+        y: 112px;
+        width: parent.width - 24px;
+        height: root.banner-t * 48px;
+    }
+
+    content := Rectangle {
+        y: root.content-y;
+        width: parent.width;
+        height: max(0px, parent.height - self.y - 12px);
+        clip: true;
+
+        if App.mode == Mode.clock: ClockScreen {
+            width: 100%;
+            height: 100%;
+        }
+        if App.mode == Mode.stopwatch: StopwatchScreen {
+            width: 100%;
+            height: 100%;
+        }
+        if App.mode == Mode.pomodoro: PomodoroScreen {
+            width: 100%;
+            height: 100%;
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "Romodoro";
+    icon: @image-url("../assets/images/logo.png");
+    no-frame: true;
+    background: transparent;
+    default-font-family: "Romodoro Sans";
+    always-on-top: App.topmost;
+    preferred-width: 320px;
+    preferred-height: 420px;
+    min-width: App.pill || App.morphing ? 176px : 300px;
+    min-height: App.pill || App.morphing ? 56px : 400px;
+    // o winit só desliga o redimensionamento quando mínimo == máximo
+    max-width: App.pill && !App.morphing ? 176px : 100000px;
+    max-height: App.pill && !App.morphing ? 56px : 100000px;
+    resize-border-width: App.pill || App.morphing ? 0px : 6px;
+    forward-focus: shortcuts;
+
+    // 0 = janela, 1 = pílula. Só anima com `morphing`, para não atrasar o redimensionamento manual.
+    property <float> m: App.pill ? 1 : 0;
+    animate m { duration: App.morphing ? Motion.morph : 0ms; easing: linear; }
+    // Função só de m: reverter no meio não dá salto. Contrai de leve nas pontas antes de mudar de tamanho.
+    property <float> main: clamp((root.m - 0.15) / 0.7, 0, 1);
+    property <float> k: root.main * root.main * (3 - 2 * root.main);
+    property <length> squeeze: root.m < 0.2 ? sin(root.m / 0.2 * 180deg) * 5px
+        : root.m > 0.8 ? sin((1 - root.m) / 0.2 * 180deg) * 3px : 0px;
+    property <length> full-width: App.pill && !App.morphing ? 176px : root.width;
+    property <length> full-height: App.pill && !App.morphing ? 56px : root.height;
+
+    changed-focus := Rectangle {
+        width: 0px;
+        height: 0px;
+        property <int> tick: Ui.refocus;
+        changed tick => { shortcuts.focus(); }
+        // o controle focado some junto com a janela, a pílula ou a tela anterior
+        property <bool> pill-mode: App.pill;
+        changed pill-mode => { shortcuts.focus(); }
+        // com "reduzir movimento" o banner é desmontado antes de o botão dele poder avisar
+        property <bool> banner-shown: App.banner-text != "";
+        changed banner-shown => {
+            if (!self.banner-shown) {
+                shortcuts.focus();
+            }
+        }
+        property <Mode> screen: App.mode;
+        changed screen => {
+            if (!Ui.keep-focus) {
+                shortcuts.focus();
+            }
+            Ui.keep-focus = false;
+        }
+    }
+
+    shortcuts := FocusScope {
+        x: 0px;
+        y: 0px;
+        width: 100%;
+        height: 100%;
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            // Alt e Meta são do sistema; AltGr chega como Ctrl+Alt no Windows.
+            // No macOS o Slint entrega Command como `control` e Control como `meta`.
+            if (event.modifiers.alt || event.modifiers.meta) {
+                return reject;
+            }
+            // com ou sem Ctrl: outro programa pode reservar Ctrl+1..3 no sistema
+            if (event.text == "1" || event.text == "2" || event.text == "3") {
+                Ui.instant = true;
+                self.focus();
+                if (event.text == "1" && App.mode != Mode.clock) {
+                    App.select-mode(Mode.clock);
+                } else if (event.text == "2" && App.mode != Mode.stopwatch) {
+                    App.select-mode(Mode.stopwatch);
+                } else if (event.text == "3" && App.mode != Mode.pomodoro) {
+                    App.select-mode(Mode.pomodoro);
+                }
+                return accept;
+            }
+            if (event.modifiers.control) {
+                if (event.text == "m" || event.text == "M") {
+                    if (!event.repeat) {
+                        self.focus();
+                        App.toggle-pill();
+                    }
+                    return accept;
+                }
+                if (event.text == "t" || event.text == "T") {
+                    if (!event.repeat) {
+                        App.toggle-topmost();
+                    }
+                    return accept;
+                }
+                return reject;
+            }
+            if (event.text == Key.Escape) {
+                self.focus();
+                // na pílula o banner não aparece: Esc sai dela primeiro
+                if (App.banner-text != "" && !App.pill) {
+                    App.dismiss-banner();
+                } else if (App.pill) {
+                    App.toggle-pill();
+                }
+                return accept;
+            }
+            if (event.text == " ") {
+                if (!event.repeat && App.mode != Mode.clock) {
+                    App.toggle();
+                }
+                return accept;
+            }
+            if (event.text == "r" || event.text == "R") {
+                if (!event.repeat && App.mode != Mode.clock) {
+                    App.reset();
+                }
+                return accept;
+            }
+            if ((event.text == "l" || event.text == "L") && App.mode == Mode.stopwatch) {
+                if (!event.repeat && App.stopwatch-running) {
+                    App.lap();
+                }
+                return accept;
+            }
+            if ((event.text == "s" || event.text == "S") && App.mode == Mode.pomodoro) {
+                if (!event.repeat) {
+                    App.skip();
+                }
+                return accept;
+            }
+            reject
+        }
+
+        card := Rectangle {
+            x: 0px;
+            y: 0px;
+            width: root.full-width + (176px - root.full-width) * root.k - 2 * root.squeeze;
+            height: root.full-height + (56px - root.full-height) * root.k - 2 * root.squeeze;
+            background: Theme.background;
+            border-width: 1px;
+            border-color: Theme.border;
+            border-radius: 20px + 8px * root.k;
+            clip: true;
+
+            if !App.pill || App.morphing: Expanded {
+                x: 0px;
+                y: 0px;
+                width: root.full-width;
+                height: root.full-height;
+                opacity: clamp(1 - root.m * 8, 0, 1);
+            }
+
+            if App.pill || App.morphing: WindowMoveArea {
+                width: 100%;
+                height: 100%;
+                opacity: clamp(root.m * 8, 0, 1);
+
+                pill := Press {
+                    width: 100%;
+                    height: 100%;
+                    in-pill: true;
+                    label: "Expandir janela";
+                    accessible-description: (App.mode == Mode.clock ? App.clock-time
+                        : App.mode == Mode.stopwatch ? App.stopwatch-time : App.pomodoro-time)
+                        + (App.banner-text != "" ? ". Aviso: " + App.banner-text : "");
+                    focus-radius: card.border-radius;
+                    // um clique não expande (é o começo de um arraste); teclado e acessibilidade sim
+                    activate(keyboard) => {
+                        if (keyboard) {
+                            App.toggle-pill();
+                        }
+                    }
+                    TouchArea {
+                        double-clicked => { App.toggle-pill(); }
+                    }
+                    PillContent {
+                        width: 100%;
+                        height: 100%;
+                        // o tempo continua visível e encolhe junto com o cartão
+                        time-size: 23px + 25px * (1 - root.k);
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,75 @@
+import { Theme, Motion } from "theme.slint";
+
+// Arco do tempo restante, no sentido horário a partir do topo.
+export component Ring inherits Rectangle {
+    in property <float> progress;
+    in property <int> completions;
+    in property <length> thickness: 8px;
+
+    // O tique normal (um por segundo) não anima; só saltos (reinício, pulo, troca de etapa).
+    property <float> shown;
+    property <duration> sweep;
+    animate shown { duration: self.sweep; easing: Motion.out; }
+    init => { self.shown = self.progress; }
+    changed progress => {
+        self.sweep = abs(self.progress - self.shown) > 0.01 ? Motion.sweep : 0ms;
+        self.shown = self.progress;
+    }
+
+    // Comemoração: vai de completions-1 a completions; com "reduzir movimento" chega de uma vez.
+    property <float> celebration: root.completions;
+    animate celebration { duration: Motion.celebrate; easing: linear; }
+    property <float> t: clamp(1 - (root.completions - self.celebration), 0, 1);
+    // engrossa, passa do ponto e assenta
+    property <float> boost: self.t < 0.6 ? sin(self.t / 0.6 * 180deg) : -0.3 * sin((self.t - 0.6) / 0.4 * 180deg);
+
+    property <length> stroke: root.thickness + root.boost * 6px;
+    property <length> radius: min(self.width, self.height) / 2 - root.thickness / 2 - 7px + root.boost * 3px;
+    property <float> p: clamp(root.shown, 0, 1);
+    property <length> cx: self.width / 2;
+    property <length> cy: self.height / 2;
+
+    accessible-role: progress-indicator;
+    accessible-label: "Progresso da etapa do Pomodoro";
+    accessible-value: round(root.progress * 100) + "% restante";
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 100;
+
+    Rectangle {
+        width: 2 * root.radius + root.stroke;
+        height: self.width;
+        x: root.cx - self.width / 2;
+        y: root.cy - self.height / 2;
+        border-width: root.stroke;
+        border-radius: self.width / 2;
+        // em 100% o próprio contorno vira o anel: um arco com início = fim desaparece
+        border-color: root.p >= 0.999 ? Theme.accent : Theme.raised;
+    }
+
+    if root.p > 0 && root.p < 0.999: Path {
+        width: 100%;
+        height: 100%;
+        // o Slint encaixa o viewbox em (largura - traço); isto desfaz o encolhimento
+        viewbox-x: root.stroke / 2px;
+        viewbox-y: root.stroke / 2px;
+        viewbox-width: (self.width - root.stroke) / 1px;
+        viewbox-height: (self.height - root.stroke) / 1px;
+        fill: transparent;
+        stroke: Theme.accent;
+        stroke-width: root.stroke;
+        stroke-line-cap: round;
+
+        MoveTo {
+            x: root.cx / 1px;
+            y: (root.cy - root.radius) / 1px;
+        }
+        ArcTo {
+            x: (root.cx + root.radius * sin(root.p * 360deg)) / 1px;
+            y: (root.cy - root.radius * cos(root.p * 360deg)) / 1px;
+            radius-x: root.radius / 1px;
+            radius-y: root.radius / 1px;
+            large-arc: root.p > 0.5;
+            sweep: true;
+        }
+    }
+}

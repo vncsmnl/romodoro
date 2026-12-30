@@ -1,0 +1,41 @@
+export enum Mode { clock, stopwatch, pomodoro }
+export enum Stage { focus, short-break, long-break }
+export struct Lap { number: int, total: string, delta: string }
+
+// Contrato entre Rust e interface. Rust escreve as propriedades; a interface chama os callbacks.
+export global App {
+    in property <Mode> mode;
+    in property <bool> topmost;
+    in property <bool> pill;
+    in property <bool> morphing;
+    in property <string> banner-text; // vazio = oculto
+
+    in property <string> clock-time: "00:00:00";
+    in property <string> clock-date;
+
+    in property <string> stopwatch-time: "00:00:00";
+    in property <string> stopwatch-state: "Pronto";
+    in property <bool> stopwatch-running;
+    in property <[Lap]> laps; // mais nova primeiro
+
+    in property <string> pomodoro-time: "25:00";
+    in property <Stage> stage;
+    in property <string> stage-text: "Foco";
+    in property <float> progress: 1; // 1 = inteiro, 0 = acabou
+    in property <bool> pomodoro-running;
+    in property <int> cycle-done; // focos concluídos no ciclo, 0 a 4
+    in property <int> completions; // soma 1 a cada conclusão natural; dispara a comemoração
+    in property <bool> reduced-motion;
+    in property <bool> can-reset; // há algo para reiniciar no modo atual
+
+    callback select-mode(Mode);
+    callback toggle(); // modo atual
+    callback reset(); // modo atual
+    callback lap();
+    callback skip();
+    callback toggle-pill();
+    callback toggle-topmost();
+    callback dismiss-banner();
+    callback minimize();
+    callback close();
+}

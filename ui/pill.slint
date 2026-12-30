@@ -1,0 +1,92 @@
+import { Theme } from "theme.slint";
+import { Icon, Icons } from "icons.slint";
+import { App, Mode } from "state.slint";
+
+// Conteúdo da pílula: estado à esquerda (com o progresso do Pomodoro) e tempo.
+export component PillContent inherits Rectangle {
+    in property <length> time-size: 24px;
+    property <bool> running: App.mode == Mode.stopwatch ? App.stopwatch-running
+        : App.mode == Mode.pomodoro ? App.pomodoro-running : true;
+    property <string> time: App.mode == Mode.clock ? App.clock-time
+        : App.mode == Mode.stopwatch ? App.stopwatch-time : App.pomodoro-time;
+
+    badge := Rectangle {
+        x: 12px;
+        y: (parent.height - self.height) / 2;
+        width: 36px;
+        height: 36px;
+        accessible-role: text;
+        accessible-label: App.mode == Mode.clock ? "Relógio"
+            : (App.mode == Mode.stopwatch ? "Cronômetro, " : "Pomodoro, " + App.stage-text + ", ")
+              + (root.running ? "em andamento" : "pausado");
+
+        if App.mode == Mode.pomodoro: mini := Rectangle {
+            property <float> p: clamp(App.progress, 0, 1);
+            Rectangle {
+                width: 34px;
+                height: 34px;
+                x: 1px;
+                y: 1px;
+                border-width: 3px;
+                border-radius: 17px;
+                border-color: mini.p >= 0.999 ? Theme.accent : Theme.raised;
+            }
+            if self.p > 0 && self.p < 0.999: Path {
+                width: 36px;
+                height: 36px;
+                // compensa o encaixe em (largura - traço)
+                viewbox-x: 1.5;
+                viewbox-y: 1.5;
+                viewbox-width: 33;
+                viewbox-height: 33;
+                fill: transparent;
+                stroke: Theme.accent;
+                stroke-width: 3px;
+                stroke-line-cap: round;
+                MoveTo { x: 18; y: 2.5; }
+                ArcTo {
+                    x: 18 + 15.5 * sin(mini.p * 360deg);
+                    y: 18 - 15.5 * cos(mini.p * 360deg);
+                    radius-x: 15.5;
+                    radius-y: 15.5;
+                    large-arc: mini.p > 0.5;
+                    sweep: true;
+                }
+            }
+        }
+
+        Icon {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: App.mode == Mode.clock ? 22px : 16px;
+            d: App.mode == Mode.clock ? Icons.clock : root.running ? Icons.play : Icons.pause;
+            solid: App.mode != Mode.clock;
+            color: root.running && App.mode != Mode.clock ? Theme.text : Theme.muted;
+        }
+    }
+
+    // há um aviso esperando; o texto aparece ao expandir
+    if App.banner-text != "": Rectangle {
+        x: 40px;
+        y: 9px;
+        width: 10px;
+        height: 10px;
+        border-radius: 5px;
+        border-width: 2px;
+        border-color: Theme.background;
+        background: Theme.text;
+    }
+
+    Text {
+        x: 52px;
+        width: parent.width - 62px;
+        height: 100%;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        text: root.time;
+        color: Theme.text;
+        // acima de 24 h o cronômetro ganha um dígito
+        font-size: root.time.character-count > 8 ? min(root.time-size, 20px) : min(root.time-size, 23px) + max(0px, root.time-size - 30px);
+        font-weight: 600;
+    }
+}

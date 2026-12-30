@@ -1,213 +1,180 @@
-name: Release desktop builds
+name: Release
 
 on:
   push:
     tags:
       - "v*.*.*"
+  # Execução manual: compila, empacota e testa tudo, sem publicar.
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+# Não definir RUSTFLAGS: substituiria as opções de .cargo/config.toml (CRT estático).
+env:
+  RUST_TOOLCHAIN: "1.100.1"
+  CARGO_TERM_COLOR: always
 
 jobs:
-  publish:
-    name: Publish ${{ matrix.rid }}
+  validate:
+    name: Validar versão e CHANGELOG
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.info.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: info
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_EVENT_NAME -eq 'push') {
+            $version = ./build/Get-ReleaseInfo.ps1 -Tag $env:GITHUB_REF_NAME -NotesPath release-notes.md
+          }
+          else {
+            $version = ./build/Get-ReleaseInfo.ps1 -AllowUnreleased -NotesPath release-notes.md
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-notes
+          path: release-notes.md
+          if-no-files-found: error
+
+  build:
+    name: ${{ matrix.package }}
+    needs: validate
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         include:
-          - rid: win-x64
-            arch: x64
-            runner: windows-latest
-          - rid: win-x86
-            arch: x86
-            runner: windows-latest
-          - rid: win-arm64
-            arch: arm64
-            runner: windows-latest
-          - rid: linux-x64
-            runner: ubuntu-latest
-          - rid: linux-arm64
-            runner: ubuntu-latest
-          - rid: osx-x64
-            runner: macos-14
-          - rid: osx-arm64
-            runner: macos-14
-    runs-on: ${{ matrix.runner }}
+          - { package: win-x64, os: windows, arch: x64, runner: windows-2025, target: x86_64-pc-windows-msvc }
+          - { package: win-x86, os: windows, arch: x86, runner: windows-2025, target: i686-pc-windows-msvc }
+          - { package: win-arm64, os: windows, arch: arm64, runner: windows-11-arm, target: aarch64-pc-windows-msvc }
+          # Ubuntu mais antigo ainda suportado, para exigir a menor glibc possível.
+          # O GitHub remove o 22.04 em 17/04/2027; ver docs/release.md.
+          - { package: linux-x64, os: linux, arch: x64, runner: ubuntu-22.04, target: x86_64-unknown-linux-gnu }
+          - { package: linux-arm64, os: linux, arch: arm64, runner: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu }
+          - { package: macos-x64, os: macos, arch: x64, runner: macos-15-intel, target: x86_64-apple-darwin }
+          - { package: macos-arm64, os: macos, arch: arm64, runner: macos-15, target: aarch64-apple-darwin }
+    env:
+      VERSION: ${{ needs.validate.outputs.version }}
+      ARCH: ${{ matrix.arch }}
+      OS_NAME: ${{ matrix.os }}
+      TARGET: ${{ matrix.target }}
     steps:
-      - name: Checkout tag
-        uses: actions/checkout@v4
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          dotnet-version: 10.0.x
+          persist-credentials: false
 
-      - name: Cache NuGet packages
-        uses: actions/cache@v4
+      - name: Dependências de sistema do Linux
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libfontconfig-dev libxkbcommon-dev libxcb-shape0-dev libxcb-xfixes0-dev
+
+      - name: Rust
+        shell: bash
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+          rustup target add "$TARGET"
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', 'Directory.Packages.props') }}-${{ matrix.rid }}
-          restore-keys: |
-            ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', 'Directory.Packages.props') }}-
-            ${{ runner.os }}-nuget-
+          key: ${{ matrix.target }}
 
-      - name: Restore
-        run: dotnet restore Romodoro.sln -r ${{ matrix.rid }}
+      - name: Compilar
+        shell: bash
+        run: cargo build --locked --release --target "$TARGET"
 
-      - name: Publish Windows framework-dependent build
-        if: runner.os == 'Windows'
-        run: >-
-          dotnet publish src/Romodoro/Romodoro.csproj
-          --configuration Release
-          --no-restore
-          --runtime ${{ matrix.rid }}
-          --self-contained false
-          -p:DebugType=None
-          --output publish/${{ matrix.rid }}
-
-      - name: Publish self-contained Unix build
-        if: runner.os != 'Windows'
-        run: >-
-          dotnet publish src/Romodoro/Romodoro.csproj
-          --configuration Release
-          --no-restore
-          --runtime ${{ matrix.rid }}
-          --self-contained true
-          -p:PublishSingleFile=true
-          -p:IncludeNativeLibrariesForSelfExtract=true
-          -p:DebugType=None
-          --output publish/${{ matrix.rid }}
-
-      - name: Install Inno Setup
-        if: runner.os == 'Windows'
+      - name: Inno Setup
+        if: matrix.os == 'windows'
         shell: pwsh
-        run: choco install innosetup --no-progress --yes
+        run: ./build/Install-InnoSetup.ps1
 
-      - name: Resolve .NET runtime prerequisite
-        if: runner.os == 'Windows'
-        id: runtime
+      - name: Instalador do Windows
+        if: matrix.os == 'windows'
         shell: pwsh
-        run: ./build/Resolve-DotNetRuntime.ps1 -Architecture '${{ matrix.arch }}'
-
-      - name: Compile Windows installer
-        if: runner.os == 'Windows'
-        shell: pwsh
-        env:
-          RID: ${{ matrix.rid }}
-          ARCH: ${{ matrix.arch }}
-          VERSION: ${{ github.ref_name }}
-          RUNTIME_VERSION: ${{ steps.runtime.outputs.runtime_version }}
-          RUNTIME_URL: ${{ steps.runtime.outputs.runtime_url }}
-          RUNTIME_SHA256: ${{ steps.runtime.outputs.runtime_sha256 }}
         run: |
-          $version = $env:VERSION.TrimStart('v')
-          $publish = (Resolve-Path "publish/$env:RID").Path
-          $output = (Resolve-Path .).Path + "\installer-output\$env:RID"
-          New-Item -ItemType Directory -Force -Path $output | Out-Null
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" `
-            "/DAppVersion=$version" `
-            "/DRuntimeArchitecture=$env:ARCH" `
-            "/DRuntimeVersion=$env:RUNTIME_VERSION" `
-            "/DRuntimeUrl=$env:RUNTIME_URL" `
-            "/DRuntimeSha256=$env:RUNTIME_SHA256" `
-            "/DPublishDir=$publish" `
-            "/DOutputDir=$output" `
-            installer/Romodoro.iss
-          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+          $exe = "target/$env:TARGET/release/romodoro.exe"
+          ./build/Test-Binary.ps1 -Path $exe -PeArchitecture $env:ARCH
+          $installer = ./build/Build-Installer.ps1 -Architecture $env:ARCH -ExePath $exe -Version $env:VERSION -OutputDirectory dist
+          ./installer/tests/Verify-Installer.ps1 -InstallerPath $installer -ExePath $exe -Version $env:VERSION -Architecture $env:ARCH
 
-      - name: Verify Windows installer
-        if: runner.os == 'Windows'
-        shell: pwsh
-        env:
-          RID: ${{ matrix.rid }}
+      - name: Pacote Linux ou macOS
+        if: matrix.os != 'windows'
         run: |
-          ./installer/tests/Verify-Installer.ps1 `
-            -IsccPath "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" `
-            -PublishDir "publish/$env:RID" `
-            -OutputDir "installer-validation/$env:RID" `
-            -Architecture '${{ matrix.arch }}'
+          bash build/package-unix.sh "$OS_NAME" "$ARCH" "target/$TARGET/release/romodoro" "$VERSION" dist
 
-      - name: Package Windows installer and checksum
-        if: runner.os == 'Windows'
-        shell: pwsh
-        env:
-          RID: ${{ matrix.rid }}
-        run: |
-          $installer = Get-ChildItem "installer-output/$env:RID/*.exe" | Select-Object -First 1
-          if (-not $installer) { throw "No Windows installer was produced for $env:RID" }
-          (Get-FileHash $installer.FullName -Algorithm SHA256).Hash.ToLowerInvariant() + "  $($installer.Name)" | Set-Content "$($installer.FullName).sha256"
-
-      - name: Package Unix build and checksum
-        if: runner.os != 'Windows'
-        shell: pwsh
-        env:
-          RID: ${{ matrix.rid }}
-        run: |
-          $archive = "Romodoro-$env:RID.zip"
-          Compress-Archive -Path "publish/$env:RID/*" -DestinationPath $archive -Force
-          (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant() + "  $archive" | Set-Content "$archive.sha256"
-
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Romodoro-${{ matrix.rid }}
-          path: ${{ runner.os == 'Windows' && format('installer-output/{0}/*', matrix.rid) || format('Romodoro-{0}.zip*', matrix.rid) }}
+          name: Romodoro-${{ matrix.package }}
+          path: dist/*
+          if-no-files-found: error
 
-  release:
-    name: Create GitHub Release
-    needs: publish
-    runs-on: ubuntu-latest
+  winget:
+    name: Manifesto WinGet
+    needs: [validate, build]
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      VERSION: ${{ needs.validate.outputs.version }}
     steps:
-      - name: Checkout tag
-        uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: installers
+          pattern: Romodoro-win-*
+          merge-multiple: true
+      - name: Gerar, validar e compactar
+        shell: pwsh
+        run: |
+          ./build/New-WinGetManifest.ps1 -Version $env:VERSION `
+            -InstallerX86Path installers/Romodoro-win-x86-setup.exe `
+            -InstallerX64Path installers/Romodoro-win-x64-setup.exe `
+            -InstallerArm64Path installers/Romodoro-win-arm64-setup.exe `
+            -OutputDirectory winget-manifest
+          ./build/Confirm-WinGetManifest.ps1 -ManifestDirectory winget-manifest
+          $zip = "Romodoro-$env:VERSION-winget.zip"
+          Compress-Archive -Path 'winget-manifest/*' -DestinationPath $zip
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content "$zip.sha256" "$hash  $zip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Romodoro-winget
+          path: Romodoro-*-winget.zip*
+          if-no-files-found: error
 
-      - name: Download all packages
-        uses: actions/download-artifact@v4
+  publish:
+    name: Publicar no GitHub
+    needs: [validate, build, winget]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: release-assets
           pattern: Romodoro-*
           merge-multiple: true
-
-      - name: Extract release notes from CHANGELOG
-        shell: pwsh
-        env:
-          TAG_NAME: ${{ github.ref_name }}
-        run: |
-          $version = $env:TAG_NAME.TrimStart('v')
-          $lines = Get-Content CHANGELOG.md
-          $start = -1
-          for ($i = 0; $i -lt $lines.Count; $i++) {
-            if ($lines[$i] -match "^## \[$([regex]::Escape($version))\]") { $start = $i; break }
-          }
-          if ($start -lt 0) { throw "CHANGELOG.md has no section for $version" }
-          $end = $lines.Count
-          for ($i = $start + 1; $i -lt $lines.Count; $i++) {
-            if ($lines[$i] -match '^## \[') { $end = $i; break }
-          }
-          $lines[$start..($end - 1)] | Set-Content release-notes.md
-
-      - name: Generate WinGet manifest bundle
-        shell: pwsh
-        env:
-          TAG_NAME: ${{ github.ref_name }}
-        run: |
-          $version = $env:TAG_NAME.TrimStart('v')
-          $x86 = (Get-ChildItem release-assets -Filter 'Romodoro-win-x86-setup.exe' -Recurse | Select-Object -First 1).FullName
-          $x64 = (Get-ChildItem release-assets -Filter 'Romodoro-win-x64-setup.exe' -Recurse | Select-Object -First 1).FullName
-          $arm64 = (Get-ChildItem release-assets -Filter 'Romodoro-win-arm64-setup.exe' -Recurse | Select-Object -First 1).FullName
-          if (-not $x86 -or -not $x64 -or -not $arm64) { throw 'Windows installers are required to generate WinGet manifests.' }
-          ./build/New-WinGetManifest.ps1 -Version $version -InstallerX86Path $x86 -InstallerX64Path $x64 -InstallerArm64Path $arm64 -OutputDirectory winget-manifest
-          Compress-Archive -Path 'winget-manifest/*' -DestinationPath "Romodoro-$version-winget.zip" -Force
-          $hash = (Get-FileHash "Romodoro-$version-winget.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  Romodoro-$version-winget.zip" | Set-Content "Romodoro-$version-winget.zip.sha256"
-
-      - name: Create release
-        uses: softprops/action-gh-release@v2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-notes
+      - uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           name: Romodoro ${{ github.ref_name }}
           body_path: release-notes.md
-          files: |
-            release-assets/*
-            Romodoro-*-winget.zip
-            Romodoro-*-winget.zip.sha256
-          generate_release_notes: false
+          files: release-assets/*
+          fail_on_unmatched_files: true
