@@ -64,43 +64,43 @@ Dígitos em células de largura fixa. Anel em 100% é círculo completo com ramo
 
 ## Lista de aceite
 
-Estado final: `corrigido` (com evidência), `sem objeto` (motivo) ou `rejeitado` (motivo).
+Estado em 30/12/2026: `corrigido` (com evidência), `sem objeto` (motivo) ou `rejeitado` (motivo).
 
 | # | Achado | Estado | Evidência |
 |---|---|---|---|
-| 1 | "Pular etapa" não faz nada | pendente | |
-| 2 | Foco pulado contaria como concluído | pendente | |
-| 3 | Pomodoro para fora da aba | pendente | |
-| 4 | Tempo excedente descartado / etapas vencidas | pendente | |
-| 5 | Aviso alternativo nunca aparece | pendente | |
-| 6 | Falha do processo de notificação ignorada | pendente | |
-| 7 | Sem som em Linux e macOS | pendente | |
-| 8 | `msg *` atinge todas as sessões e falta no Windows Home | pendente | |
-| 9 | Beep trava a interface | pendente | |
-| 10 | Exceção em notificação poderia derrubar o app | pendente | |
-| 11 | Anel some em 100% | pendente | |
-| 12 | Ícones play/pausa fixos | pendente | |
-| 13 | Texto "Em andamento" fixo | pendente | |
-| 14 | Cronômetro volta a zero em 24 h | pendente | |
-| 15 | `00:00` antes de acabar | pendente | |
-| 16 | Lista de voltas recriada a cada volta | pendente | |
-| 17 | Tamanho da janela perdido em aba/pílula | pendente | |
-| 18 | Pílula redimensionável pelo SO | pendente | |
-| 19 | Arrastar e clique duplo competem | pendente | |
-| 20 | Pílula sem teclado e sem nome acessível | pendente | |
-| 21 | Instalador aceita arquitetura errada | pendente | |
-| 22 | Prévia do .NET 10 aceita como runtime | pendente | |
-| 23 | Código 3010 tratado como falha | pendente | |
-| 24 | Hash oficial do runtime não conferido | pendente | |
-| 25 | Pacotes Linux/macOS sem bit de execução | pendente | |
-| 26 | WinGet: texto pt no en-US, sem versão mínima, sem AppsAndFeatures | pendente | |
-| 27 | WinGet: separador `\` no caminho do script | pendente | |
-| 28 | Teste WinGet não compara hashes | pendente | |
-| 29 | Testes PowerShell fora do CI; manifesto não validado | pendente | |
-| 30 | Verificação do instalador usa binário fictício | pendente | |
-| 31 | Notificador real sem testes; view models sem testes | pendente | |
-| 32 | Código e recursos sem uso; SVG corrompido; PNG de 379 KB para 22 px | pendente | |
-| 33 | Documentação desatualizada | pendente | |
-| 34 | Estilo e avisos não barram o CI | pendente | |
-| 35 | Licença ausente / "Proprietary" no WinGet | pendente | decisão do dono |
-| 36 | Tamanho e memória excessivos | pendente | |
+| 1 | "Pular etapa" não faz nada | corrigido | `skip_while_running_starts_the_next_stage_without_notifying` (tests/regressoes.rs); botão e tecla `S` conferidos na janela |
+| 2 | Foco pulado contaria como concluído | corrigido | `skipped_focuses_never_reach_the_long_break` (tests/regressoes.rs) |
+| 3 | Pomodoro para fora da aba | corrigido | `stage_ends_and_notifies_from_another_tab_and_from_the_pill` (tests/regressoes.rs); conferido na janela com etapa curta |
+| 4 | Tempo excedente descartado / etapas vencidas | corrigido | `next_stage_counts_from_the_end_of_the_previous_one_when_59s_late`, `..._61s_late`, `hours_of_delay_conclude_only_the_expired_stage`. Suspensão real não testada |
+| 5 | Aviso alternativo nunca aparece | corrigido | Falha do aviso chega ao banner: `failure_is_reported_once` (src/platform/mod.rs). No Windows, falha informada depois de 1 s não chega |
+| 6 | Falha do processo de notificação ignorada | corrigido | `nonzero_exit`, `missing_program`, `timeout_kills_the_child` (src/platform/process.rs) |
+| 7 | Sem som em Linux e macOS | corrigido | `sound()` em src/platform/unix.rs (`afplay`, `canberra-gtk-play`, `paplay`). Som não ouvido nesses sistemas |
+| 8 | `msg *` atinge todas as sessões e falta no Windows Home | corrigido | `msg` removido; toast nativo em src/platform/windows.rs, aceito pelo Windows 11 no teste manual `real_toast` |
+| 9 | Beep trava a interface | corrigido | Som e aviso em threads próprias (src/platform/mod.rs) |
+| 10 | Exceção em notificação poderia derrubar o app | corrigido | Falhas viram `false`; thread recusada não derruba: `value_comes_back_when_the_thread_cannot_be_created` |
+| 11 | Anel some em 100% | corrigido | Ramo de círculo completo em ui/ring.slint; conferido na janela em 25:00 |
+| 12 | Ícones play/pausa fixos | corrigido | Conferido na janela: ícone muda entre iniciar e pausar |
+| 13 | Texto "Em andamento" fixo | corrigido | `stopwatch_state_text_follows_the_stopwatch` (tests/regressoes.rs) |
+| 14 | Cronômetro volta a zero em 24 h | corrigido | `stopwatch_keeps_counting_hours_past_a_day` (tests/regressoes.rs) |
+| 15 | `00:00` antes de acabar | corrigido | `countdown_rounds_up_and_shows_zero_only_at_the_end` (tests/regressoes.rs) |
+| 16 | Lista de voltas recriada a cada volta | corrigido | `each_lap_is_a_single_insertion_with_number_total_and_delta` e `laps_are_inserted_at_the_top_of_the_same_model` (src/app.rs) |
+| 17 | Tamanho da janela perdido em aba/pílula | corrigido | `pill_shrinks_after_the_animation_and_expands_back_to_the_manual_size`; conferido na janela com 520×640 |
+| 18 | Pílula redimensionável pelo SO | corrigido | `resize-border-width: 0` na pílula (ui/app.slint); puxar a borda não a redimensiona |
+| 19 | Arrastar e clique duplo competem | corrigido | Conferido com mouse real: arrastar move, clique duplo alterna, no cabeçalho e na pílula |
+| 20 | Pílula sem teclado e sem nome acessível | corrigido | Pílula com foco visível, `Espaço`, `Enter` e nome acessível (ui/app.slint). Narrador não testado |
+| 21 | Instalador aceita arquitetura errada | corrigido | `ArchitecturesAllowed` por pacote (installer/Romodoro.iss), conferido em Verify-Installer.ps1. Instalação real só no GitHub Actions |
+| 22 | Prévia do .NET 10 aceita como runtime | sem objeto | Não há mais runtime a instalar |
+| 23 | Código 3010 tratado como falha | sem objeto | Não há mais runtime a instalar |
+| 24 | Hash oficial do runtime não conferido | sem objeto | Não há mais runtime a baixar |
+| 25 | Pacotes Linux/macOS sem bit de execução | corrigido | build/package-unix.sh extrai o pacote e confere o bit. Pacote macOS só no GitHub Actions |
+| 26 | WinGet: texto pt no en-US, sem versão mínima, sem AppsAndFeatures | corrigido | packaging/winget e build/tests/New-WinGetManifest.Tests.ps1; `winget validate` aceita |
+| 27 | WinGet: separador `\` no caminho do script | sem objeto | O arquivo da 0.4.0 foi gerado certo no Ubuntu; os caminhos agora usam `Join-Path` e o teste roda nos dois sistemas |
+| 28 | Teste WinGet não compara hashes | corrigido | O teste usa conteúdo diferente por arquitetura e compara cada hash |
+| 29 | Testes PowerShell fora do CI; manifesto não validado | corrigido | Job `packaging` no CI; build/Confirm-WinGetManifest.ps1 barra o release |
+| 30 | Verificação do instalador usa binário fictício | corrigido | Verify-Installer.ps1 instala, atualiza e desinstala o instalador real; roda só no GitHub Actions |
+| 31 | Notificador real sem testes; view models sem testes | corrigido | Testes em src/platform, `tests/` e paridade com o C# (tests/paridade.rs) |
+| 32 | Código e recursos sem uso; SVG corrompido; PNG de 379 KB para 22 px | corrigido | Código C# e recursos antigos removidos; logotipo com 2,2 KB |
+| 33 | Documentação desatualizada | corrigido | README, PRODUCT, CHANGELOG e docs/ reescritos |
+| 34 | Estilo e avisos não barram o CI | corrigido | Jobs de formatação e `clippy -D warnings` no CI |
+| 35 | Licença ausente / "Proprietary" no WinGet | decisão do dono | O repositório segue sem licença e o WinGet declara `Proprietary` |
+| 36 | Tamanho e memória excessivos | corrigido | Windows x64: 8,8 MB; 25 MB em uso e 5 MB privados, contra 150 MB e 131 MB |

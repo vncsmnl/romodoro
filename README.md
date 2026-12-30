@@ -74,7 +74,7 @@ Medido no Windows 11 x64, com a janela aberta:
 
 | | Versão Rust | Versão .NET (artefato local de 19/09/2026) |
 |---|---|---|
-| Executável | cerca de 8,7 MB | precisa do runtime .NET à parte |
+| Executável | cerca de 8,8 MB | precisa do runtime .NET à parte |
 | Memória em uso | cerca de 25 MB | 150 MB |
 | Memória privada | cerca de 5 MB | 131 MB |
 
