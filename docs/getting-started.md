@@ -4,6 +4,12 @@
 
 Download the package for your system and follow the [README](../README.md#download).
 
+### Linux tar.gz
+
+For distributions without a `.deb` or `.rpm`, use the `tar.gz` from the [releases page](https://github.com/vncsmnl/romodoro/releases/latest). It needs glibc 2.35 or later, fontconfig and libxkbcommon. On X11, it also needs libxkbcommon-x11, libX11, libX11-xcb, libxcb, libXcursor and libXi.
+
+Notifications use `notify-send`; sound uses `canberra-gtk-play` or `paplay`.
+
 ## First use
 
 1. Open Romodoro. The first time, it shows the clock; after that, the last mode you used.
@@ -13,7 +19,11 @@ Download the package for your system and follow the [README](../README.md#downlo
 
 ## Run from source
 
-You need Rust 1.95 or later. On Linux, also install the [system dependencies](../README.md#build).
+You need Rust 1.95 or later, with the MSVC toolchain on Windows or the Xcode command line tools on macOS. On Debian and Ubuntu, install these first:
+
+```bash
+sudo apt-get install pkg-config libfontconfig-dev libxkbcommon-dev libxcb-shape0-dev libxcb-xfixes0-dev
+```
 
 ```bash
 cargo run
