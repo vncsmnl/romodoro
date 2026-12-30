@@ -30,7 +30,7 @@ O aplicativo funciona como uma janela desktop flutuante. O usuário alterna entr
 - Troca automática da etapa; pular uma etapa não conta como foco concluído.
 - Notificação do sistema e som ao término de cada etapa, com aviso dentro do app quando a notificação falhar.
 - Modo pílula e alternância de janela sempre no topo (sem efeito no Wayland, que não permite ao app pedir isso).
-- Após suspensão do computador, conclui só a etapa vencida e deixa a próxima pausada, nos três sistemas.
+- Após suspensão do computador, conclui só a etapa vencida, nos três sistemas. Com atraso de até 60 s a próxima segue sozinha, contada do fim da anterior; acima disso fica inteira e pausada.
 - Último modo e sempre no topo preservados entre execuções.
 - Executável pequeno (até 10 MB) e sem runtime para instalar.
 - Parado, o app redesenha no máximo uma vez por segundo.

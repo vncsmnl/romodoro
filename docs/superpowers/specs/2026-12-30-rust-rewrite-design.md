@@ -36,7 +36,7 @@ Branch `rust-rewrite`. Este documento decide; quem implementa ou audita não rea
 
 ## Movimento
 
-O renderizador por software **não** suporta `transform-*`: animar x/y, width/height, font-size, opacity, border-radius, cor e ângulo do arco. Nada de animação infinita: parado, só um redesenho por segundo. Durações até 300 ms, salvo a comemoração. Ações por teclado frequentes não animam entrada. O Slint zera animações com "reduzir movimento" do sistema; confirmar, e animação dirigida por Rust precisa respeitar também. Vale nos três sistemas (no Linux, a configuração do GNOME).
+O renderizador por software **não** suporta `transform-*`: animar x/y, width/height, font-size, opacity, border-radius, cor e ângulo do arco. Nada de animação infinita: parado, só um redesenho por segundo. Durações até 300 ms, salvo a comemoração. Ações por teclado frequentes não animam entrada. O Slint zera animações com "reduzir movimento" do sistema; confirmar, e animação dirigida por Rust precisa respeitar também. Vale nos três sistemas (no Linux, a configuração do GNOME). A mudança suave de cor ao passar o mouse continua. No macOS e no Linux a preferência é lida em segundo plano na abertura (reduzido até responder; falha = não reduzido) e relida ao trocar de modo ou alternar a pílula, no máximo uma vez a cada 10 s, sem consulta periódica.
 
 | Princípio | Onde |
 |---|---|
@@ -72,7 +72,7 @@ Estado em 30/12/2026: `corrigido` (com evidência), `sem objeto` (motivo) ou `re
 | 2 | Foco pulado contaria como concluído | corrigido | `skipped_focuses_never_reach_the_long_break` (tests/regressoes.rs) |
 | 3 | Pomodoro para fora da aba | corrigido | `stage_ends_and_notifies_from_another_tab_and_from_the_pill` (tests/regressoes.rs); conferido na janela com etapa curta |
 | 4 | Tempo excedente descartado / etapas vencidas | corrigido | `next_stage_counts_from_the_end_of_the_previous_one_when_59s_late`, `..._61s_late`, `hours_of_delay_conclude_only_the_expired_stage`. Suspensão real não testada |
-| 5 | Aviso alternativo nunca aparece | corrigido | Falha do aviso chega ao banner: `failure_is_reported_once` (src/platform/mod.rs). No Windows, falha informada depois de 1 s não chega |
+| 5 | Aviso alternativo nunca aparece | corrigido | Falha do aviso chega ao banner: `failure_is_reported_once` (src/platform/mod.rs), que cobre só a plataforma; a ligação ao banner é `src/app.rs` (`Effect::Notify`) e `ui/app.slint` (`Banner`). No Windows, falha informada depois de 1 s não chega |
 | 6 | Falha do processo de notificação ignorada | corrigido | `nonzero_exit`, `missing_program`, `timeout_kills_the_child` (src/platform/process.rs) |
 | 7 | Sem som em Linux e macOS | corrigido | `sound()` em src/platform/unix.rs (`afplay`, `canberra-gtk-play`, `paplay`). Som não ouvido nesses sistemas |
 | 8 | `msg *` atinge todas as sessões e falta no Windows Home | corrigido | `msg` removido; toast nativo em src/platform/windows.rs, aceito pelo Windows 11 no teste manual `real_toast` |
@@ -88,7 +88,7 @@ Estado em 30/12/2026: `corrigido` (com evidência), `sem objeto` (motivo) ou `re
 | 18 | Pílula redimensionável pelo SO | corrigido | `resize-border-width: 0` na pílula (ui/app.slint); puxar a borda não a redimensiona |
 | 19 | Arrastar e clique duplo competem | corrigido | Conferido com mouse real: arrastar move, clique duplo alterna, no cabeçalho e na pílula |
 | 20 | Pílula sem teclado e sem nome acessível | corrigido | Pílula com foco visível, `Espaço`, `Enter` e nome acessível (ui/app.slint). Narrador não testado |
-| 21 | Instalador aceita arquitetura errada | corrigido | `ArchitecturesAllowed` por pacote (installer/Romodoro.iss), conferido em Verify-Installer.ps1. Instalação real só no GitHub Actions |
+| 21 | Instalador aceita arquitetura errada | corrigido | `ArchitecturesAllowed` por pacote (installer/Romodoro.iss), Verify-Installer.ps1 confere `ArchitecturesAllowed` e `ArchitecturesInstallIn64BitMode` no ramo de cada arquitetura. Instalação real só no GitHub Actions |
 | 22 | Prévia do .NET 10 aceita como runtime | sem objeto | Não há mais runtime a instalar |
 | 23 | Código 3010 tratado como falha | sem objeto | Não há mais runtime a instalar |
 | 24 | Hash oficial do runtime não conferido | sem objeto | Não há mais runtime a baixar |

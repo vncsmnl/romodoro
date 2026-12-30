@@ -8,7 +8,7 @@ O botão de pílula (ou um duplo clique no cabeçalho) reduz a janela; um duplo 
 
 No Wayland, o sistema não permite que o app se coloque sempre no topo (o winit 0.30 ignora o pedido), então a opção não tem efeito. Em sessões X11 ela funciona.
 
-Com “reduzir movimento” ligado no sistema (Windows, macOS ou GNOME no Linux), a interface não anima.
+Com “reduzir movimento” ligado no sistema (Windows, macOS ou GNOME no Linux), a interface não anima; só continua a mudança suave de cor ao passar o mouse. No macOS e no Linux, uma mudança da opção com o app aberto vale depois da próxima troca de aba ou de pílula.
 
 A janela pode ser redimensionada (mínimo de 300 × 400), e o tamanho é mantido ao trocar de aba e ao voltar da pílula.
 

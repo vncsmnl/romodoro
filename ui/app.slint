@@ -214,6 +214,13 @@ export component AppWindow inherits Window {
         // o controle focado some junto com a janela, a pílula ou a tela anterior
         property <bool> pill-mode: App.pill;
         changed pill-mode => { shortcuts.focus(); }
+        // com "reduzir movimento" o banner é desmontado antes de o botão dele poder avisar
+        property <bool> banner-shown: App.banner-text != "";
+        changed banner-shown => {
+            if (!self.banner-shown) {
+                shortcuts.focus();
+            }
+        }
         property <Mode> screen: App.mode;
         changed screen => {
             if (!Ui.keep-focus) {

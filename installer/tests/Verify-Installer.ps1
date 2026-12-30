@@ -34,9 +34,6 @@ $script = Get-Content -Raw -Encoding utf8 -LiteralPath (Join-Path (Join-Path $PS
 foreach ($required in @(
     'AppId={{A28F1D55-3B05-4E3C-9F50-6D58C3C8A1D2}',
     'PrivilegesRequired=admin',
-    'ArchitecturesAllowed=x64compatible',
-    'ArchitecturesAllowed=arm64',
-    'ArchitecturesAllowed=x86compatible',
     'AppUserModelID: "vncsmnl.Romodoro"',
     'DestName: "Romodoro.exe"',
     'skipifsilent',
@@ -45,8 +42,17 @@ foreach ($required in @(
 )) {
     Assert-True $script.Contains($required) "Installer script is missing: $required"
 }
-$x86 = [regex]::Match($script, '(?s)#elif Architecture == "x86"(.*?)#else').Groups[1].Value
-Assert-True ($x86 -match '(?m)^ArchitecturesInstallIn64BitMode=x64compatible arm64\r?$') 'The x86 package must keep the 64-bit install mode used up to 0.4.0'
+# Cada diretiva no ramo da sua arquitetura. O x86 mantém o modo de 64 bits usado até a 0.4.0.
+$architectures = [ordered]@{
+    x64   = 'ArchitecturesAllowed=x64compatible', 'ArchitecturesInstallIn64BitMode=x64compatible'
+    arm64 = 'ArchitecturesAllowed=arm64', 'ArchitecturesInstallIn64BitMode=arm64'
+    x86   = 'ArchitecturesAllowed=x86compatible', 'ArchitecturesInstallIn64BitMode=x64compatible arm64'
+}
+foreach ($name in $architectures.Keys) {
+    $branch = [regex]::Match($script, "(?ms)^#(?:el)?if Architecture == `"$name`"(.*?)^#(?:elif|else|endif)").Groups[1].Value
+    $found = @([regex]::Matches($branch, '(?m)^Architectures\w+=[^\r\n]*') | ForEach-Object Value)
+    Assert-True (($found -join '; ') -ceq ($architectures[$name] -join '; ')) "Wrong architecture directives for ${name}: $($found -join '; ')"
+}
 Assert-True ($script -notmatch '(?i)dotnet|\.NET Core') 'Installer script still refers to the .NET runtime'
 
 $deleted = @([regex]::Matches($script, '(?m)^Type: files; Name: "\{app\}\\([^"]+)"') | ForEach-Object { $_.Groups[1].Value })

@@ -73,8 +73,10 @@ fn connect(window: &AppWindow, shell: &Rc<Shell>) {
             });
         }};
     }
-    on!(on_select_mode, |s, mode| s
-        .dispatch(|c, now| c.select_mode(now, from_ui(mode))));
+    on!(on_select_mode, |s, mode| {
+        platform::refresh_reduced_motion();
+        s.dispatch(|c, now| c.select_mode(now, from_ui(mode)))
+    });
     on!(on_toggle, |s| s.dispatch(Controller::toggle));
     on!(on_reset, |s| s.dispatch(Controller::reset));
     on!(on_lap, |s| s.dispatch(Controller::lap));
@@ -115,6 +117,7 @@ impl Shell {
             .window()
             .size()
             .to_logical(window.window().scale_factor());
+        platform::refresh_reduced_motion();
         let reduced = platform::reduced_motion();
         self.dispatch(|c, _| c.toggle_pill((size.width, size.height), reduced));
     }
@@ -178,7 +181,7 @@ impl Shell {
         let old = self.shown.replace(Some(view.clone()));
         let app = window.global::<crate::App>();
         // Antes das demais: a interface zera as durações com ela. No macOS e no
-        // Linux o valor só chega depois que a consulta em segundo plano termina.
+        // Linux começa em `true` e muda quando a consulta em segundo plano termina.
         let reduced = platform::reduced_motion();
         if self.reduced_motion.replace(Some(reduced)) != Some(reduced) {
             app.set_reduced_motion(reduced);

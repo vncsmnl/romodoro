@@ -3,20 +3,68 @@
 
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread;
+use std::time::Duration;
 
 use super::process::{TIMEOUT, output, run};
 
-static REDUCED_MOTION: AtomicBool = AtomicBool::new(false);
+/// Até a primeira resposta, presume movimento reduzido: não anima contra a vontade de ninguém.
+static REDUCED_MOTION: AtomicBool = AtomicBool::new(true);
 
-/// Consulta a preferência de movimento uma vez, em segundo plano. Falha = `false`.
+const QUERY_INTERVAL: Duration = Duration::from_secs(10);
+
+struct Query {
+    /// Instante em que a última consulta começou.
+    started: Option<Duration>,
+    running: bool,
+}
+
+static QUERY: Mutex<Query> = Mutex::new(Query {
+    started: None,
+    running: false,
+});
+
 pub fn init() {
-    let _ = thread::Builder::new().spawn(|| {
+    refresh_motion();
+}
+
+/// Consulta a preferência de movimento em segundo plano, se for hora. O valor
+/// anterior vale até a resposta chegar. Falha = `false`.
+pub fn refresh_motion() {
+    let now = super::monotonic();
+    {
+        let mut query = lock_query();
+        if !should_query(query.started, query.running, now) {
+            return;
+        }
+        *query = Query {
+            started: Some(now),
+            running: true,
+        };
+    }
+    let spawned = thread::Builder::new().spawn(|| {
         let macos = cfg!(target_os = "macos");
         let reduced = output(motion_query(macos), TIMEOUT)
             .is_some_and(|answer| asks_for_less_motion(&answer, macos));
-        REDUCED_MOTION.store(reduced, Ordering::Relaxed);
+        finish_query(reduced);
     });
+    if spawned.is_err() {
+        finish_query(false);
+    }
+}
+
+fn should_query(started: Option<Duration>, running: bool, now: Duration) -> bool {
+    !running && started.is_none_or(|started| now.saturating_sub(started) >= QUERY_INTERVAL)
+}
+
+fn finish_query(reduced: bool) {
+    REDUCED_MOTION.store(reduced, Ordering::Relaxed);
+    lock_query().running = false;
+}
+
+fn lock_query() -> MutexGuard<'static, Query> {
+    QUERY.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 pub fn reduced_motion() -> bool {
@@ -88,6 +136,16 @@ fn command(program: &str, args: &[&str]) -> Command {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn queries_at_most_every_ten_seconds_and_never_twice_at_once() {
+        let at = Duration::from_secs;
+        assert!(should_query(None, false, at(0)));
+        assert!(!should_query(None, true, at(0)));
+        assert!(!should_query(Some(at(5)), false, at(14)));
+        assert!(should_query(Some(at(5)), false, at(15)));
+        assert!(!should_query(Some(at(5)), true, at(60)));
+    }
 
     #[test]
     fn motion_answers() {

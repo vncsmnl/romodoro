@@ -33,8 +33,8 @@ O desinstalador roda como administrador. Se uma conta comum o elevar com a senha
 ## Limites por sistema
 
 - No Wayland, o app não consegue se colocar sempre no topo: o winit 0.30 ignora o pedido.
-- A suspensão do computador é tratada nos três sistemas: a etapa vencida é concluída e a próxima espera pausada.
-- O movimento reduzido segue a configuração do Windows, do macOS e do GNOME.
+- A suspensão do computador é tratada nos três sistemas: só a etapa vencida é concluída. Com atraso de até 60 s a próxima segue sozinha, contada do fim da anterior; acima disso fica inteira e pausada.
+- O movimento reduzido segue a configuração do Windows, do macOS e do GNOME. No Windows a consulta é ao vivo. No macOS e no Linux ela roda em segundo plano na abertura e, depois, ao trocar de modo ou alternar a pílula (no máximo uma vez a cada 10 s); até a primeira resposta o movimento fica reduzido.
 
 ## Entrega
 

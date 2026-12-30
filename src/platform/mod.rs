@@ -29,9 +29,16 @@ pub fn init() {
 }
 
 /// Se o sistema pede menos movimento. Rápida: pode ser chamada a cada animação.
-/// No macOS e no Linux, `false` até a consulta iniciada por [`init`] terminar.
+/// No macOS e no Linux, `true` até a consulta iniciada por [`init`] terminar.
 pub fn reduced_motion() -> bool {
     system::reduced_motion()
+}
+
+/// Relê a preferência em segundo plano (no máximo uma vez a cada 10 s). Chamar quando a
+/// pessoa muda algo na tela. No Windows [`reduced_motion`] já consulta ao vivo.
+pub fn refresh_reduced_motion() {
+    #[cfg(not(windows))]
+    unix::refresh_motion();
 }
 
 /// Avisa o fim de `completed` em segundo plano: notificação e som.

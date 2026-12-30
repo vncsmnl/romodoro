@@ -27,7 +27,7 @@ All notable changes to Romodoro are documented here. Release notes are generated
 
 - "Skip" now advances the Pomodoro stage and does not count a skipped focus as completed.
 - The Pomodoro keeps running and notifying on every tab and in pill mode.
-- After the computer sleeps, only the expired stage completes and the next one waits, paused, on Windows, Linux and macOS.
+- After the computer sleeps, only the expired stage completes, on Windows, Linux and macOS. If it is up to 60 s late, the next stage runs on its own, counted from the end of the previous one; beyond that it waits, full and paused.
 - Notifications on Windows no longer use `msg`, and an in-app banner appears when a notification fails.
 - The progress ring stays visible at 100%, the countdown only shows `00:00` when it has finished, and the stopwatch no longer wraps after 24 hours.
 - The window size survives switching tabs and using pill mode.
