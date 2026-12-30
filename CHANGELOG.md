@@ -2,11 +2,11 @@
 
 All notable changes to Romodoro are documented here. Release notes are generated from the version heading that matches the Git tag.
 
-## [Unreleased]
+## [0.5.0] - 2026-12-30
 
 ### Changed
 
-- Rewrote the application in Rust with Slint, replacing .NET and Avalonia. No runtime needs to be installed. This release is 0.5.0.
+- Rewrote the application in Rust with Slint, replacing .NET and Avalonia. No runtime needs to be installed.
 - Windows installers are built per architecture, no longer download the .NET runtime, and remove the files left by 0.3.0 and 0.4.0.
 - Linux and macOS packages are `tar.gz` archives that keep the executable bit; macOS ships as `Romodoro.app`, and its download is renamed from `Romodoro-osx-*.zip` to `Romodoro-macos-*.tar.gz` (Linux changes from `.zip` to `.tar.gz`).
 - WinGet manifests drop the .NET dependency, add a minimum Windows version and Apps and Features entries, and include English and Brazilian Portuguese descriptions.
