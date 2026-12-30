@@ -1,4 +1,4 @@
-/// `supportedOS` do Windows 10/11 e DPI por monitor desde antes do primeiro código.
+/// Windows 10/11 `supportedOS` and per-monitor DPI, in effect before any code runs.
 const MANIFEST: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
@@ -22,8 +22,12 @@ const MANIFEST: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?
 "#;
 
 fn main() {
-    slint_build::compile("ui/app.slint").expect("falha ao compilar a interface");
-    // `cfg` aqui seria o do host; o alvo vem do Cargo.
+    let config = slint_build::CompilerConfiguration::new()
+        .with_bundled_translations("lang")
+        .with_default_translation_context(slint_build::DefaultTranslationContext::None);
+    slint_build::compile_with_config("ui/app.slint", config)
+        .expect("failed to compile the interface");
+    // `cfg` here would be the host's; the target comes from Cargo.
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         const ICON: &str = "assets/images/romodoro.ico";
         println!("cargo:rerun-if-changed={ICON}");
@@ -35,6 +39,6 @@ fn main() {
             .set("OriginalFilename", "Romodoro.exe")
             .set_manifest(MANIFEST)
             .compile()
-            .expect("falha ao embutir os recursos do Windows");
+            .expect("failed to embed the Windows resources");
     }
 }

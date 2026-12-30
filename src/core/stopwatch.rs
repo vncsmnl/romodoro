@@ -26,7 +26,7 @@ impl Stopwatch {
         self.accumulated + running
     }
 
-    /// Da mais antiga para a mais nova.
+    /// Oldest to newest.
     pub fn laps(&self) -> &[LapRecord] {
         &self.laps
     }
@@ -44,7 +44,7 @@ impl Stopwatch {
         *self = Self::default();
     }
 
-    /// Só há volta com o cronômetro em andamento; parado, `None`.
+    /// There is a lap only while the stopwatch is running; otherwise `None`.
     pub fn lap(&mut self, now: Duration) -> Option<LapRecord> {
         if !self.is_running() {
             return None;
@@ -54,7 +54,7 @@ impl Stopwatch {
         let lap = LapRecord {
             number: self.laps.len() + 1,
             total,
-            // Sobre segundos inteiros, para a diferença bater com os totais exibidos.
+            // On whole seconds, so that the difference matches the totals shown.
             delta: Duration::from_secs(total.as_secs() - previous.as_secs()),
         };
         self.laps.push(lap);

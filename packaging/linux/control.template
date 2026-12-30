@@ -10,4 +10,4 @@ Depends: libc6 (>= 2.35), libgcc-s1, libfontconfig1, libxkbcommon0, libxkbcommon
 Recommends: libnotify-bin, pulseaudio-utils | gnome-session-canberra, sound-theme-freedesktop
 Description: clock, stopwatch and Pomodoro timer
  Clock, stopwatch and Pomodoro timer in one compact window that can stay
- on top of the others. The interface is in Brazilian Portuguese.
+ on top of the others. In English and Portuguese, following the system language.

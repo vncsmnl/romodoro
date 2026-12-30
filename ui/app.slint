@@ -43,12 +43,12 @@ component Header inherits WindowMoveArea {
         height: 40px;
         IconButton {
             icon: Icons.pill;
-            label: "Modo pílula";
+            label: @tr("Pill mode");
             activate => { App.toggle-pill(); }
         }
         IconButton {
             icon: Icons.pin;
-            label: "Sempre no topo";
+            label: @tr("Always on top");
             active: App.topmost;
             accessible-checkable: true;
             accessible-checked: App.topmost;
@@ -56,12 +56,12 @@ component Header inherits WindowMoveArea {
         }
         IconButton {
             icon: Icons.minimize;
-            label: "Minimizar";
+            label: @tr("Minimize");
             activate => { App.minimize(); }
         }
         IconButton {
             icon: Icons.close;
-            label: "Fechar";
+            label: @tr("Close");
             danger: true;
             activate => { App.close(); }
         }
@@ -107,7 +107,7 @@ component Banner inherits Rectangle {
             color: Theme.text;
             font-size: 12px;
             accessible-role: text;
-            accessible-label: "Aviso: " + self.text;
+            accessible-label: @tr("Notice: {}", self.text);
             accessible-live-region: polite;
             accessible-action-default => { App.dismiss-banner(); }
         }
@@ -115,7 +115,7 @@ component Banner inherits Rectangle {
             x: parent.width - 44px;
             y: 4px;
             icon: Icons.close;
-            label: "Fechar aviso";
+            label: @tr("Close notice");
             enabled: App.banner-text != "";
             activate => { App.dismiss-banner(); }
         }
@@ -141,9 +141,9 @@ component Expanded inherits Rectangle {
         selected: App.mode == Mode.clock ? 0 : App.mode == Mode.stopwatch ? 1 : 2;
         select(index, keyboard, focused) => {
             Ui.instant = keyboard;
-            // clicar na aba ativa não faz nada
+            // clicking the active tab does nothing
             if (index != self.selected) {
-                // a aba focada continua na tela e mantém o foco
+                // the focused tab stays on screen and keeps the focus
                 Ui.keep-focus = focused;
                 App.select-mode(index == 0 ? Mode.clock : index == 1 ? Mode.stopwatch : Mode.pomodoro);
             }
@@ -189,16 +189,16 @@ export component AppWindow inherits Window {
     preferred-height: 420px;
     min-width: App.pill || App.morphing ? 176px : 300px;
     min-height: App.pill || App.morphing ? 56px : 400px;
-    // o winit só desliga o redimensionamento quando mínimo == máximo
+    // winit only turns resizing off when minimum == maximum
     max-width: App.pill && !App.morphing ? 176px : 100000px;
     max-height: App.pill && !App.morphing ? 56px : 100000px;
     resize-border-width: App.pill || App.morphing ? 0px : 6px;
     forward-focus: shortcuts;
 
-    // 0 = janela, 1 = pílula. Só anima com `morphing`, para não atrasar o redimensionamento manual.
+    // 0 = window, 1 = pill. Only animates with `morphing`, so as not to delay manual resizing.
     property <float> m: App.pill ? 1 : 0;
     animate m { duration: App.morphing ? Motion.morph : 0ms; easing: linear; }
-    // Função só de m: reverter no meio não dá salto. Contrai de leve nas pontas antes de mudar de tamanho.
+    // Function of m alone: reversing halfway does not jump. Contracts slightly at both ends before changing size.
     property <float> main: clamp((root.m - 0.15) / 0.7, 0, 1);
     property <float> k: root.main * root.main * (3 - 2 * root.main);
     property <length> squeeze: root.m < 0.2 ? sin(root.m / 0.2 * 180deg) * 5px
@@ -211,10 +211,10 @@ export component AppWindow inherits Window {
         height: 0px;
         property <int> tick: Ui.refocus;
         changed tick => { shortcuts.focus(); }
-        // o controle focado some junto com a janela, a pílula ou a tela anterior
+        // the focused control disappears along with the window, the pill or the previous screen
         property <bool> pill-mode: App.pill;
         changed pill-mode => { shortcuts.focus(); }
-        // com "reduzir movimento" o banner é desmontado antes de o botão dele poder avisar
+        // with "reduce motion" the banner is unmounted before its button can report it
         property <bool> banner-shown: App.banner-text != "";
         changed banner-shown => {
             if (!self.banner-shown) {
@@ -237,12 +237,12 @@ export component AppWindow inherits Window {
         height: 100%;
         focus-on-tab-navigation: false;
         key-pressed(event) => {
-            // Alt e Meta são do sistema; AltGr chega como Ctrl+Alt no Windows.
-            // No macOS o Slint entrega Command como `control` e Control como `meta`.
+            // Alt and Meta belong to the system; AltGr arrives as Ctrl+Alt on Windows.
+            // On macOS Slint delivers Command as `control` and Control as `meta`.
             if (event.modifiers.alt || event.modifiers.meta) {
                 return reject;
             }
-            // com ou sem Ctrl: outro programa pode reservar Ctrl+1..3 no sistema
+            // with or without Ctrl: another program may reserve Ctrl+1..3 on the system
             if (event.text == "1" || event.text == "2" || event.text == "3") {
                 Ui.instant = true;
                 self.focus();
@@ -273,7 +273,7 @@ export component AppWindow inherits Window {
             }
             if (event.text == Key.Escape) {
                 self.focus();
-                // na pílula o banner não aparece: Esc sai dela primeiro
+                // in the pill the banner is not shown: Esc leaves the pill first
                 if (App.banner-text != "" && !App.pill) {
                     App.dismiss-banner();
                 } else if (App.pill) {
@@ -336,12 +336,12 @@ export component AppWindow inherits Window {
                     width: 100%;
                     height: 100%;
                     in-pill: true;
-                    label: "Expandir janela";
+                    label: @tr("Expand window");
                     accessible-description: (App.mode == Mode.clock ? App.clock-time
                         : App.mode == Mode.stopwatch ? App.stopwatch-time : App.pomodoro-time)
-                        + (App.banner-text != "" ? ". Aviso: " + App.banner-text : "");
+                        + (App.banner-text != "" ? ". " + @tr("Notice: {}", App.banner-text) : "");
                     focus-radius: card.border-radius;
-                    // um clique não expande (é o começo de um arraste); teclado e acessibilidade sim
+                    // a click does not expand (it is the start of a drag); keyboard and accessibility do
                     activate(keyboard) => {
                         if (keyboard) {
                             App.toggle-pill();
@@ -353,7 +353,7 @@ export component AppWindow inherits Window {
                     PillContent {
                         width: 100%;
                         height: 100%;
-                        // o tempo continua visível e encolhe junto com o cartão
+                        // the time stays visible and shrinks along with the card
                         time-size: 23px + 25px * (1 - root.k);
                     }
                 }

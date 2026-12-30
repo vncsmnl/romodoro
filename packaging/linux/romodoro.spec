@@ -1,8 +1,8 @@
-# Empacota o binário já compilado; quem chama é build/package-unix.sh.
+# Packages the binary that is already compiled; called by build/package-unix.sh.
 %global debug_package %{nil}
 %global _build_id_links none
 %global __os_install_post %{nil}
-# xz: todas as distribuições atendidas leem.
+# xz: every supported distribution reads it.
 %global _binary_payload w6.xzdio
 
 Name:           romodoro
@@ -13,8 +13,8 @@ License:        MIT
 URL:            https://github.com/vncsmnl/romodoro
 Packager:       Vinícius Manoel <59481808+vncsmnl@users.noreply.github.com>
 
-# O rpmbuild acha sozinho a glibc e a fontconfig. Estas o app abre em tempo de execução.
-# Pelo soname, porque o nome do pacote muda entre Fedora e openSUSE.
+# rpmbuild finds glibc and fontconfig on its own. The app opens these at run time.
+# By soname, because the package name differs between Fedora and openSUSE.
 Requires:       libxkbcommon.so.0()(64bit)
 Requires:       libxkbcommon-x11.so.0()(64bit)
 Requires:       libX11.so.6()(64bit)
@@ -29,7 +29,7 @@ Recommends:     sound-theme-freedesktop
 
 %description
 Clock, stopwatch and Pomodoro timer in one compact window that can stay on
-top of the others. The interface is in Brazilian Portuguese.
+top of the others. In English and Portuguese, following the system language.
 
 %install
 cp -a %{app_root}/. %{buildroot}/

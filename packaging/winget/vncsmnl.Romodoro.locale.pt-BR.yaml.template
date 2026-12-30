@@ -7,6 +7,6 @@ PackageName: Romodoro
 License: MIT
 LicenseUrl: https://github.com/vncsmnl/romodoro/blob/v{{VERSION}}/LICENSE
 ShortDescription: Relógio, cronômetro e temporizador Pomodoro em uma janela compacta.
-Description: Relógio, cronômetro e Pomodoro em uma janela pequena que pode ficar sempre no topo dos outros aplicativos.
+Description: Relógio, cronômetro e Pomodoro em uma janela pequena que pode ficar sempre no topo dos outros aplicativos. Em português e inglês, conforme o idioma do sistema.
 ManifestType: locale
 ManifestVersion: 1.10.0

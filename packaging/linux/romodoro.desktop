@@ -1,7 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Romodoro
-Comment=Relógio, cronômetro e Pomodoro
+Comment=Clock, stopwatch and Pomodoro timer
+Comment[pt]=Relógio, cronômetro e Pomodoro
 Exec=romodoro
 Icon=romodoro
 Terminal=false

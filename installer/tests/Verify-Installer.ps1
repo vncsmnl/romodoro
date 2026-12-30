@@ -1,7 +1,7 @@
-# Sem parâmetros: confere o roteiro do Inno Setup (roda em qualquer máquina).
-# Com -InstallerPath: instala o instalador real, confere o resultado e desinstala.
-# Essa parte exige administrador e uma máquina descartável (CI=true ou -DisposableMachine)
-# sem nenhum vestígio do Romodoro.
+# Without parameters: checks the Inno Setup script (runs on any machine).
+# With -InstallerPath: runs the real installer, checks the result and uninstalls.
+# That part needs administrator rights and a disposable machine (CI=true or -DisposableMachine)
+# with no trace of Romodoro.
 [CmdletBinding()]
 param(
     [string] $InstallerPath,
@@ -18,7 +18,7 @@ function Assert-True([bool] $Condition, [string] $Message) {
     if (-not $Condition) { throw $Message }
 }
 
-# Lista própria, independente do roteiro, do que as versões 0.3.0 e 0.4.0 instalavam.
+# Own list, independent of the script, of what versions 0.3.0 and 0.4.0 installed.
 $legacy = @(
     'Avalonia.Base.dll', 'Avalonia.Controls.dll', 'Avalonia.DesignerSupport.dll', 'Avalonia.Desktop.dll',
     'Avalonia.Dialogs.dll', 'Avalonia.Fonts.Inter.dll', 'Avalonia.FreeDesktop.AtSpi.dll', 'Avalonia.FreeDesktop.dll',
@@ -42,7 +42,7 @@ foreach ($required in @(
 )) {
     Assert-True $script.Contains($required) "Installer script is missing: $required"
 }
-# Cada diretiva no ramo da sua arquitetura. O x86 mantém o modo de 64 bits usado até a 0.4.0.
+# Each directive in the branch of its architecture. x86 keeps the 64-bit mode used up to 0.4.0.
 $architectures = [ordered]@{
     x64   = 'ArchitecturesAllowed=x64compatible', 'ArchitecturesInstallIn64BitMode=x64compatible'
     arm64 = 'ArchitecturesAllowed=arm64', 'ArchitecturesInstallIn64BitMode=arm64'
@@ -68,7 +68,7 @@ Assert-True ([bool] $ExePath -and [bool] $Version) '-ExePath and -Version are re
 $productKey = '{A28F1D55-3B05-4E3C-9F50-6D58C3C8A1D2}_is1'
 $key64 = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\$productKey"
 $key32 = "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\$productKey"
-# Todo o Windows de CI é de 64 bits, e os três pacotes instalam em modo 64 bits nele.
+# Every CI Windows is 64-bit, and all three packages install in 64-bit mode on it.
 $folder = Join-Path $env:ProgramW6432 'Romodoro'
 $folder32 = Join-Path ${env:ProgramFiles(x86)} 'Romodoro'
 $toastKey = 'HKCU:\Software\Classes\AppUserModelId\vncsmnl.Romodoro'
@@ -79,17 +79,17 @@ $shortcuts = @(
     (Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) 'Romodoro.lnk')
 )
 
-# Nada é criado ou apagado se algum destino já existir: pode ser de alguém.
+# Nothing is created or deleted if any target already exists: it may belong to someone.
 $existing = @(@($folder, $folder32, $key64, $key32, $toastKey, $dataFolder) + $shortcuts | Where-Object { Test-Path -LiteralPath $_ })
 Assert-True ($existing.Count -eq 0) "Refusing to run, these already exist: $($existing -join '; ')"
 
-$userFile = Join-Path $folder 'minhas-notas.txt'
+$userFile = Join-Path $folder 'my-notes.txt'
 $toastIcon = Join-Path $dataFolder 'toast-icon.png'
-$dataFile = Join-Path $dataFolder 'preferencias-de-teste.txt'
+$dataFile = Join-Path $dataFolder 'test-preferences.txt'
 
-# A partir daqui tudo o que existir nesses destinos foi criado pelo teste.
+# From here on, everything in those targets was created by the test.
 try {
-    # Simula a instalação anterior: chave de desinstalação, arquivos antigos e um arquivo da pessoa.
+    # Simulates the previous installation: uninstall key, old files and a file of the person's own.
     New-Item -ItemType Directory -Path $folder | Out-Null
     foreach ($name in $legacy) { Set-Content -LiteralPath (Join-Path $folder $name) -Value 'legacy' }
     Set-Content -LiteralPath $userFile -Value 'keep'
@@ -124,7 +124,7 @@ try {
     $aumid = $shortcut.ExtendedProperty('System.AppUserModel.ID')
     Assert-True ($aumid -eq 'vncsmnl.Romodoro') "Shortcut AppUserModelID: '$aumid'"
 
-    # O instalador não cria estes itens; o app os grava depois, em uso.
+    # The installer does not create these items; the app writes them later, in use.
     Assert-True (-not (Test-Path -LiteralPath $toastKey)) 'Setup created the AppUserModelId registry key'
     New-Item -Path $toastKey -Force | Out-Null
     New-Item -ItemType Directory -Force -Path $dataFolder | Out-Null

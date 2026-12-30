@@ -3551,11 +3551,12 @@ dependencies = [
 
 [[package]]
 name = "romodoro"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "libc",
  "slint",
  "slint-build",
+ "sys-locale",
  "time",
  "windows",
  "winresource",

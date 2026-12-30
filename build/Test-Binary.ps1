@@ -1,4 +1,4 @@
-# Confere o executável: tamanho máximo e, no Windows, arquitetura e CRT estático.
+# Checks the executable: maximum size and, on Windows, architecture and static CRT.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string] $Path,

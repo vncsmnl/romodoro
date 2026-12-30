@@ -1,9 +1,9 @@
-//! Integração com o sistema operacional. Nenhuma função aqui bloqueia a interface.
+//! Operating system integration. No function here blocks the interface.
 
 use std::sync::mpsc;
 use std::thread;
 
-use crate::core::Stage;
+use crate::core::lang::Lang;
 
 mod clock;
 pub use clock::monotonic;
@@ -11,7 +11,7 @@ pub use clock::monotonic;
 #[cfg(windows)]
 mod windows;
 
-// No Windows só entram nos testes, para o código de macOS e Linux ser verificado aqui também.
+// On Windows they are only in the tests, so that the macOS and Linux code is checked here too.
 #[cfg(any(not(windows), test))]
 mod process;
 #[cfg(any(not(windows), test))]
@@ -23,56 +23,38 @@ use self::unix as system;
 #[cfg(windows)]
 use self::windows as system;
 
-/// Prepara a identidade do app no sistema (AUMID no Windows). Chamar uma vez, antes da janela.
+/// Sets up the app's identity on the system (AUMID on Windows). Call once, before the window.
 pub fn init() {
     system::init();
 }
 
-/// Se o sistema pede menos movimento. Rápida: pode ser chamada a cada animação.
-/// No macOS e no Linux, `true` até a consulta iniciada por [`init`] terminar.
+/// Whether the system asks for less motion. Fast: can be called on every animation.
+/// On macOS and Linux, `true` until the query started by [`init`] ends.
 pub fn reduced_motion() -> bool {
     system::reduced_motion()
 }
 
-/// Relê a preferência em segundo plano (no máximo uma vez a cada 10 s). Chamar quando a
-/// pessoa muda algo na tela. No Windows [`reduced_motion`] já consulta ao vivo.
+/// Rereads the preference in the background (at most once every 10 s). Call when the
+/// person changes something on screen. On Windows [`reduced_motion`] already reads it live.
 pub fn refresh_reduced_motion() {
     #[cfg(not(windows))]
     unix::refresh_motion();
 }
 
-/// Avisa o fim de `completed` em segundo plano: notificação e som.
-/// `on_failure` recebe o texto do aviso, em outra thread, se a notificação não for entregue.
-pub fn notify_completion(
-    completed: Stage,
-    next: Stage,
-    on_failure: impl FnOnce(String) + Send + 'static,
-) {
-    dispatch(
-        message(completed, next),
-        system::notify,
-        system::sound,
-        on_failure,
-    );
+/// Language for the interface, from the person's preferred languages. Read once at startup.
+pub fn system_lang() -> Lang {
+    Lang::from_locales(system::locales())
 }
 
-fn message(completed: Stage, next: Stage) -> String {
-    let done = match completed {
-        Stage::Focus => "Foco concluído",
-        Stage::ShortBreak => "Pausa curta concluída",
-        Stage::LongBreak => "Pausa longa concluída",
-    };
-    let time_for = match next {
-        Stage::Focus => "do foco",
-        Stage::ShortBreak => "da pausa curta",
-        Stage::LongBreak => "da pausa longa",
-    };
-    format!("{done}. Hora {time_for}.")
+/// Announces `message` in the background: notification and sound.
+/// `on_failure` receives the text, on another thread, if the notification is not delivered.
+pub fn notify(message: String, on_failure: impl FnOnce(String) + Send + 'static) {
+    dispatch(message, system::notify, system::sound, on_failure);
 }
 
-/// Som e notificação em threads separadas: um processo travado não atrasa o outro.
-/// `thread::spawn` entraria em pânico se o sistema recusasse a thread; aqui o som se perde
-/// e o aviso cai direto em `on_failure`.
+/// Sound and notification on separate threads: a stuck process does not delay the other.
+/// `thread::spawn` would panic if the system refused the thread; here the sound is lost
+/// and the text goes straight to `on_failure`.
 fn dispatch(
     message: String,
     notify: impl FnOnce(&str) -> bool + Send + 'static,
@@ -91,8 +73,8 @@ fn dispatch(
     }
 }
 
-/// Entrega `value` a `work` numa thread nova. Se o sistema não a criar, devolve
-/// o valor (um `spawn` comum o descartaria junto com o fechamento).
+/// Hands `value` to `work` on a new thread. If the system does not create it, returns
+/// the value (a plain `spawn` would drop it along with the closure).
 fn spawn_with<T: Send + 'static>(
     builder: thread::Builder,
     value: T,
@@ -116,74 +98,39 @@ mod tests {
 
     use super::*;
 
-    #[test]
-    fn every_text_combination() {
-        use Stage::{Focus, LongBreak, ShortBreak};
-        let cases = [
-            (Focus, Focus, "Foco concluído. Hora do foco."),
-            (Focus, ShortBreak, "Foco concluído. Hora da pausa curta."),
-            (Focus, LongBreak, "Foco concluído. Hora da pausa longa."),
-            (ShortBreak, Focus, "Pausa curta concluída. Hora do foco."),
-            (
-                ShortBreak,
-                ShortBreak,
-                "Pausa curta concluída. Hora da pausa curta.",
-            ),
-            (
-                ShortBreak,
-                LongBreak,
-                "Pausa curta concluída. Hora da pausa longa.",
-            ),
-            (LongBreak, Focus, "Pausa longa concluída. Hora do foco."),
-            (
-                LongBreak,
-                ShortBreak,
-                "Pausa longa concluída. Hora da pausa curta.",
-            ),
-            (
-                LongBreak,
-                LongBreak,
-                "Pausa longa concluída. Hora da pausa longa.",
-            ),
-        ];
-        for (completed, next, expected) in cases {
-            assert_eq!(message(completed, next), expected);
-        }
-    }
-
     fn run_dispatch(delivered: bool) -> Vec<String> {
         let (failures, received) = mpsc::channel();
         let (sounds, played) = mpsc::channel();
         dispatch(
-            "aviso".into(),
+            "notice".into(),
             move |_| delivered,
             move || sounds.send(()).unwrap(),
             move |text| failures.send(text).unwrap(),
         );
         played
             .recv_timeout(Duration::from_secs(5))
-            .expect("o som sempre é tentado");
+            .expect("the sound is always tried");
         let mut all = Vec::new();
         loop {
-            // O canal fecha quando `on_failure` é consumido ou descartado.
+            // The channel closes when `on_failure` is consumed or dropped.
             match received.recv_timeout(Duration::from_secs(5)) {
                 Ok(text) => all.push(text),
                 Err(RecvTimeoutError::Disconnected) => return all,
-                Err(RecvTimeoutError::Timeout) => panic!("a notificação não terminou"),
+                Err(RecvTimeoutError::Timeout) => panic!("the notification did not end"),
             }
         }
     }
 
     #[test]
     fn failure_is_reported_once() {
-        assert_eq!(run_dispatch(false), ["aviso"]);
+        assert_eq!(run_dispatch(false), ["notice"]);
     }
 
     #[test]
     fn value_comes_back_when_the_thread_cannot_be_created() {
         let impossible = thread::Builder::new().stack_size(usize::MAX / 2);
-        let refused = spawn_with(impossible, "aviso", |_| panic!("não deveria rodar"));
-        assert_eq!(refused, Some("aviso"));
+        let refused = spawn_with(impossible, "notice", |_| panic!("should not run"));
+        assert_eq!(refused, Some("notice"));
     }
 
     #[test]

@@ -16,9 +16,9 @@ export global Theme {
     out property <color> danger: #C42B1C;
 }
 
-// Todas as durações e curvas do app. O Slint só desliga animações sozinho no Windows;
-// `App.reduced-motion` zera aqui, nos três sistemas, deslocamento, escala, morfose e comemoração.
-// Só o fade curto de cor (`hover`) continua.
+// All durations and curves of the app. Slint turns animations off on its own only on Windows;
+// `App.reduced-motion` zeroes here, on all three systems, movement, scale, morph and celebration.
+// Only the short color fade (`hover`) remains.
 export global Motion {
     property <bool> still: App.reduced-motion;
     out property <duration> press: self.still ? 0ms : 60ms;
@@ -29,7 +29,7 @@ export global Motion {
     out property <duration> stagger: self.still ? 0ms : 40ms;
     out property <duration> banner: self.still ? 0ms : 200ms;
     out property <duration> sweep: self.still ? 0ms : 280ms;
-    // inclui a antecipação; precisa caber nos 260 ms que o Rust espera
+    // includes the anticipation; must fit in the 260 ms that Rust waits
     out property <duration> morph: self.still ? 0ms : 250ms;
     out property <duration> celebrate: self.still ? 0ms : 600ms;
     out property <easing> out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -37,12 +37,12 @@ export global Motion {
     out property <easing> bounce-strong: spring(0.5);
 }
 
-// Estado só da interface.
+// Interface-only state.
 export global Ui {
-    // troca de aba pelo teclado não anima a entrada
+    // a tab change from the keyboard does not animate the entrance
     in-out property <bool> instant;
-    // muda para devolver o foco à raiz (atalhos continuam funcionando)
+    // changes to give the focus back to the root (shortcuts keep working)
     in-out property <int> refocus;
-    // troca de modo feita pela aba focada: não devolver o foco à raiz
+    // mode change made by the focused tab: do not give the focus back to the root
     in-out property <bool> keep-focus;
 }

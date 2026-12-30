@@ -12,11 +12,21 @@ A single Rust crate (2024 edition), with the interface in Slint 1.19 on top of w
 | `src/platform/` | Notification, sound, app identity, motion preference, and a clock that counts sleep time |
 | `src/prefs.rs` | Stored preferences |
 | `ui/` | Interface; `build.rs` compiles `ui/app.slint`, which imports the other files |
+| `lang/` | Portuguese translation of the interface labels |
 | `assets/` | Inter fonts (OFL license) and app icons |
 
 ## Contract with the interface
 
 `ui/app.slint` exports `AppWindow`, the `App` global and the `Mode`, `Stage` and `Lap` types. Rust writes the properties of `App`; the interface calls the callbacks.
+
+## Language
+
+At startup the app reads the list of preferred languages of the system and uses the first one it has, English or Portuguese, or English if it has none. The source texts are in English.
+
+- **Interface labels:** `@tr("...")` in `ui/`, translated in `lang/pt/LC_MESSAGES/romodoro.po` and embedded in the executable. `tests/translations.rs` fails if a text has no translation, or if a translation is no longer used.
+- **Texts written by Rust** (date, stage, stopwatch state and notifications): `src/core/lang.rs`.
+
+To add a language, create its folder in `lang/` and its variant in `Lang`.
 
 ## Performance
 

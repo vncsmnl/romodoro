@@ -1,9 +1,10 @@
-//! Regressões dos achados da lista de aceite, pelo controlador sem janela.
-//! O instante é sempre passado: nenhum teste espera tempo de verdade.
+//! Regressions of the findings in the acceptance list, through the controller without a window.
+//! The instant is always passed in: no test waits for real time.
 
 use std::time::Duration;
 
 use romodoro::core::controller::{Controller, DEFAULT_SIZE, Effect, MORPH, PILL_SIZE, Prefs, View};
+use romodoro::core::lang::Lang;
 use romodoro::core::{Mode, Stage};
 use time::{Date, Month, OffsetDateTime};
 
@@ -28,10 +29,15 @@ fn at(controller: &Controller, now: Duration) -> View {
 }
 
 fn in_mode(mode: Mode) -> Controller {
-    Controller::new(Prefs {
+    in_mode_and_lang(mode, Lang::English)
+}
+
+fn in_mode_and_lang(mode: Mode, lang: Lang) -> Controller {
+    let prefs = Prefs {
         mode,
         topmost: false,
-    })
+    };
+    Controller::new(prefs, lang)
 }
 
 fn focus_done() -> Effect {
@@ -41,7 +47,7 @@ fn focus_done() -> Effect {
     }
 }
 
-// Achado 1: "Pular etapa" não fazia nada.
+// Finding 1: "Skip stage" did nothing.
 #[test]
 fn skip_while_running_starts_the_next_stage_without_notifying() {
     let mut app = in_mode(Mode::Pomodoro);
@@ -51,7 +57,7 @@ fn skip_while_running_starts_the_next_stage_without_notifying() {
 
     let view = at(&app, secs(11));
     assert_eq!(view.stage, Stage::ShortBreak);
-    assert_eq!(view.stage_text, "Pausa curta");
+    assert_eq!(view.stage_text, "Short break");
     assert_eq!(view.pomodoro_time, "04:59");
     assert!(view.pomodoro_running);
     assert_eq!(view.completions, 0);
@@ -75,7 +81,7 @@ fn skip_while_paused_starts_the_next_stage_and_a_skipped_break_goes_to_focus() {
     );
 }
 
-// Achado 2: foco pulado não conta como concluído.
+// Finding 2: a skipped focus does not count as completed.
 #[test]
 fn skipped_focuses_never_reach_the_long_break() {
     let mut app = in_mode(Mode::Pomodoro);
@@ -110,7 +116,7 @@ fn long_break_comes_after_four_completed_focuses_and_resets_the_cycle() {
     assert_eq!(view.completions, 7);
 }
 
-// Achado 3: o Pomodoro parava fora da própria aba.
+// Finding 3: the Pomodoro stopped outside its own tab.
 #[test]
 fn stage_ends_and_notifies_from_another_tab_and_from_the_pill() {
     let mut app = in_mode(Mode::Pomodoro);
@@ -143,7 +149,7 @@ fn every_command_concludes_an_expired_stage_first() {
     }
 }
 
-// Achado 4: o excedente era descartado e etapas vencidas se acumulavam.
+// Finding 4: the excess was dropped and expired stages piled up.
 #[test]
 fn next_stage_counts_from_the_end_of_the_previous_one_when_59s_late() {
     let mut app = in_mode(Mode::Pomodoro);
@@ -178,7 +184,7 @@ fn hours_of_delay_conclude_only_the_expired_stage() {
     assert_eq!(at(&app, secs(9 * 3600)).completions, 1);
 }
 
-// Achado 14: o cronômetro voltava a zero em 24 h.
+// Finding 14: the stopwatch wrapped to zero at 24 h.
 #[test]
 fn stopwatch_keeps_counting_hours_past_a_day() {
     let mut app = in_mode(Mode::Stopwatch);
@@ -188,7 +194,7 @@ fn stopwatch_keeps_counting_hours_past_a_day() {
     assert_eq!(at(&app, secs(100 * 3600 + 61)).stopwatch_time, "100:01:01");
 }
 
-// Achado 15: 00:00 aparecia antes de acabar.
+// Finding 15: 00:00 appeared before the end.
 #[test]
 fn countdown_rounds_up_and_shows_zero_only_at_the_end() {
     let mut app = in_mode(Mode::Pomodoro);
@@ -209,7 +215,7 @@ fn view_only_changes_when_the_shown_second_changes() {
     assert_ne!(at(&app, ms(1750)), at(&app, ms(2000)));
 }
 
-// Achado 16: a lista de voltas era recriada a cada volta.
+// Finding 16: the lap list was recreated on every lap.
 #[test]
 fn each_lap_is_a_single_insertion_with_number_total_and_delta() {
     let mut app = in_mode(Mode::Stopwatch);
@@ -220,15 +226,15 @@ fn each_lap_is_a_single_insertion_with_number_total_and_delta() {
     for now in [ms(1900), ms(4100)] {
         match app.lap(now)[..] {
             [Effect::PushLap(lap)] => laps.push(lap),
-            ref other => panic!("esperava uma inserção, veio {other:?}"),
+            ref other => panic!("expected one insertion, got {other:?}"),
         }
     }
 
     assert_eq!((laps[0].number, laps[0].delta), (1, secs(1)));
-    // 00:00:04 menos 00:00:01: a diferença bate com o que está na tela.
+    // 00:00:04 minus 00:00:01: the difference matches what is on screen.
     assert_eq!((laps[1].number, laps[1].delta), (2, secs(3)));
     assert_eq!(app.reset(secs(5)), [Effect::ClearLaps]);
-    assert_eq!(at(&app, secs(6)).stopwatch_state, "Pronto");
+    assert_eq!(at(&app, secs(6)).stopwatch_state, "Ready");
 }
 
 #[test]
@@ -247,9 +253,9 @@ fn reset_is_available_before_the_first_full_second() {
         assert!(!at(&app, secs(0)).can_reset);
 
         app.toggle(secs(0));
-        assert!(at(&app, secs(0)).can_reset, "em andamento");
+        assert!(at(&app, secs(0)).can_reset, "running");
         app.toggle(ms(800));
-        assert!(at(&app, secs(5)).can_reset, "pausado com 800 ms");
+        assert!(at(&app, secs(5)).can_reset, "paused at 800 ms");
 
         app.reset(secs(5));
         assert!(!at(&app, secs(5)).can_reset);
@@ -269,14 +275,14 @@ fn a_full_paused_stage_after_a_long_delay_has_nothing_to_reset() {
 #[test]
 fn stopwatch_state_text_follows_the_stopwatch() {
     let mut app = in_mode(Mode::Stopwatch);
-    assert_eq!(at(&app, secs(0)).stopwatch_state, "Pronto");
+    assert_eq!(at(&app, secs(0)).stopwatch_state, "Ready");
     app.toggle(secs(0));
-    assert_eq!(at(&app, secs(1)).stopwatch_state, "Em andamento");
+    assert_eq!(at(&app, secs(1)).stopwatch_state, "Running");
     app.toggle(secs(2));
-    assert_eq!(at(&app, secs(3)).stopwatch_state, "Pausado");
+    assert_eq!(at(&app, secs(3)).stopwatch_state, "Paused");
 }
 
-// Achado 17: o tamanho ajustado à mão se perdia na aba e na pílula.
+// Finding 17: the manually adjusted size was lost in the tab and in the pill.
 const MANUAL: (f32, f32) = (500.0, 640.0);
 
 #[test]
@@ -308,7 +314,7 @@ fn pill_shrinks_after_the_animation_and_expands_back_to_the_manual_size() {
     );
     assert!(at(&app, secs(0)).pill && !at(&app, secs(0)).morphing);
 
-    // Expandir: a janela cresce primeiro, depois o cartão anima.
+    // Expanding: the window grows first, then the card animates.
     assert_eq!(
         app.toggle_pill(PILL_SIZE, false),
         [
@@ -327,13 +333,13 @@ fn reversing_mid_animation_keeps_the_manual_size() {
     let mut app = in_mode(Mode::Clock);
     app.toggle_pill(MANUAL, false);
 
-    // Volta antes de encolher: a janela nem mudou de tamanho.
+    // Goes back before shrinking: the window has not even changed size.
     assert_eq!(
         app.toggle_pill((1.0, 1.0), false),
         [Effect::MorphTimer(Some(MORPH))]
     );
     assert!(!at(&app, secs(0)).pill);
-    // E inverte de novo, sem guardar o tamanho intermediário.
+    // And reverses again, without storing the intermediate size.
     app.toggle_pill((1.0, 1.0), false);
     app.finish_morph();
 
@@ -341,7 +347,7 @@ fn reversing_mid_animation_keeps_the_manual_size() {
         app.toggle_pill(PILL_SIZE, false)
             .contains(&Effect::Resize(500.0, 640.0))
     );
-    // Reversão da expansão: encolhe de novo e termina na pílula.
+    // Reversing the expansion: shrinks again and ends in the pill.
     app.toggle_pill((1.0, 1.0), false);
     assert!(at(&app, secs(0)).pill);
     assert_eq!(
@@ -369,15 +375,15 @@ fn reduced_motion_skips_the_animation() {
     assert!(!at(&app, secs(0)).pill && !at(&app, secs(0)).morphing);
 }
 
-// Achado 31: view models sem testes (o que mostravam agora sai de `View`).
+// Finding 31: view models without tests (what they showed now comes from `View`).
 #[test]
 fn initial_view_has_clock_date_and_idle_timers() {
     let view = at(&in_mode(Mode::Clock), secs(0));
     assert_eq!(view.clock_time, "23:05:09");
-    assert_eq!(view.clock_date, "quarta-feira, 30 de dezembro");
+    assert_eq!(view.clock_date, "Wednesday, December 30");
     assert_eq!(view.stopwatch_time, "00:00:00");
     assert_eq!(view.pomodoro_time, "25:00");
-    assert_eq!(view.stage_text, "Foco");
+    assert_eq!(view.stage_text, "Focus");
     assert_eq!(view.progress, 1.0);
 }
 
@@ -414,4 +420,21 @@ fn topmost_is_toggled_and_saved() {
     };
     assert_eq!(app.toggle_topmost(), [Effect::SavePrefs(saved)]);
     assert!(at(&app, secs(0)).topmost);
+}
+
+#[test]
+fn portuguese_view() {
+    let mut app = in_mode_and_lang(Mode::Stopwatch, Lang::Portuguese);
+    let view = at(&app, secs(0));
+    assert_eq!(view.clock_date, "quarta-feira, 30 de dezembro");
+    assert_eq!((view.stopwatch_state, view.stage_text), ("Pronto", "Foco"));
+
+    app.toggle(secs(0));
+    assert_eq!(at(&app, secs(1)).stopwatch_state, "Em andamento");
+    app.toggle(secs(2));
+    assert_eq!(at(&app, secs(2)).stopwatch_state, "Pausado");
+
+    app.select_mode(secs(2), Mode::Pomodoro);
+    app.skip(secs(2));
+    assert_eq!(at(&app, secs(2)).stage_text, "Pausa curta");
 }

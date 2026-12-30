@@ -1,16 +1,17 @@
-//! Estado do app inteiro, sem janela: recebe comandos e o instante, devolve o
-//! que mostrar ([`View`]) e o que fazer fora do núcleo ([`Effect`]).
+//! State of the whole app, without a window: takes commands and the instant, returns
+//! what to show ([`View`]) and what to do outside the core ([`Effect`]).
 
 use std::time::Duration;
 
 use time::OffsetDateTime;
 
-use super::format::{date_pt_br, hms, mmss};
+use super::format::{hms, mmss};
+use super::lang::Lang;
 use super::pomodoro::{Pomodoro, duration_of};
 use super::stopwatch::{LapRecord, Stopwatch};
 use super::{Mode, Stage};
 
-/// Tamanhos lógicos (largura, altura).
+/// Logical sizes (width, height).
 pub const DEFAULT_SIZE: (f32, f32) = (320.0, 420.0);
 pub const PILL_SIZE: (f32, f32) = (176.0, 56.0);
 pub const MORPH: Duration = Duration::from_millis(260);
@@ -23,17 +24,17 @@ pub struct Prefs {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Effect {
-    /// Conclusão natural: notificação e som.
+    /// Natural completion: notification and sound.
     Notify {
         completed: Stage,
         next: Stage,
     },
     SavePrefs(Prefs),
-    /// A nova volta entra no início da lista.
+    /// The new lap goes to the top of the list.
     PushLap(LapRecord),
     ClearLaps,
     Resize(f32, f32),
-    /// Agenda (ou, com `None`, cancela) a chamada de [`Controller::finish_morph`].
+    /// Schedules (or, with `None`, cancels) the call to [`Controller::finish_morph`].
     MorphTimer(Option<Duration>),
 }
 
@@ -64,25 +65,27 @@ pub struct View {
     pub pomodoro_running: bool,
     pub cycle_done: i32,
     pub completions: i32,
-    /// Há algo a reiniciar no modo atual. Não sai de `progress`, que é arredondado.
+    /// There is something to reset in the current mode. Not taken from `progress`, which is rounded.
     pub can_reset: bool,
 }
 
 #[derive(Debug)]
 pub struct Controller {
     prefs: Prefs,
+    lang: Lang,
     stopwatch: Stopwatch,
     pomodoro: Pomodoro,
     completions: i32,
     morph: Morph,
-    /// Tamanho expandido, guardado ao entrar na pílula.
+    /// Expanded size, stored when entering the pill.
     expanded_size: (f32, f32),
 }
 
 impl Controller {
-    pub fn new(prefs: Prefs) -> Self {
+    pub fn new(prefs: Prefs, lang: Lang) -> Self {
         Self {
             prefs,
+            lang,
             stopwatch: Stopwatch::default(),
             pomodoro: Pomodoro::default(),
             completions: 0,
@@ -91,7 +94,7 @@ impl Controller {
         }
     }
 
-    /// Chamado periodicamente, em qualquer aba e também na pílula.
+    /// Called periodically, in any tab and also in the pill.
     pub fn tick(&mut self, now: Duration) -> Vec<Effect> {
         match self.pomodoro.advance(now) {
             Some(done) => {
@@ -119,7 +122,7 @@ impl Controller {
         vec![Effect::SavePrefs(self.prefs)]
     }
 
-    /// Inicia ou pausa o temporizador do modo atual.
+    /// Starts or pauses the timer of the current mode.
     pub fn toggle(&mut self, now: Duration) -> Vec<Effect> {
         let effects = self.tick(now);
         match self.prefs.mode {
@@ -157,22 +160,22 @@ impl Controller {
 
     pub fn skip(&mut self, now: Duration) -> Vec<Effect> {
         let effects = self.tick(now);
-        // Se a etapa acabou de vencer, o pedido era para ela: não pula também a nova.
+        // If the stage has just expired, the request was for it: do not skip the new one too.
         if self.prefs.mode == Mode::Pomodoro && effects.is_empty() {
             self.pomodoro.skip(now);
         }
         effects
     }
 
-    /// Entra na pílula ou sai dela, inclusive no meio da animação. `size` é o
-    /// tamanho atual da janela.
+    /// Enters or leaves the pill, even in the middle of the animation. `size` is the
+    /// current window size.
     pub fn toggle_pill(&mut self, size: (f32, f32), reduced_motion: bool) -> Vec<Effect> {
         let (next, resize) = match self.morph {
             Morph::Expanded => {
                 self.expanded_size = size;
                 (Morph::Shrinking, None)
             }
-            // A janela ainda está grande: basta inverter o cartão.
+            // The window is still large: reversing the card is enough.
             Morph::Shrinking => (Morph::Expanding, None),
             Morph::Expanding => (Morph::Shrinking, None),
             Morph::Pill => (Morph::Expanding, Some(self.expanded_size)),
@@ -221,24 +224,16 @@ impl Controller {
                 wall.minute(),
                 wall.second()
             ),
-            clock_date: date_pt_br(wall.date()),
+            clock_date: self.lang.date(wall.date()),
             stopwatch_time: hms(elapsed.as_secs()),
-            stopwatch_state: if stopwatch_running {
-                "Em andamento"
-            } else if elapsed.is_zero() {
-                "Pronto"
-            } else {
-                "Pausado"
-            },
+            stopwatch_state: self
+                .lang
+                .stopwatch_state(stopwatch_running, !elapsed.is_zero()),
             stopwatch_running,
             pomodoro_time: mmss(seconds_left),
             stage,
-            stage_text: match stage {
-                Stage::Focus => "Foco",
-                Stage::ShortBreak => "Pausa curta",
-                Stage::LongBreak => "Pausa longa",
-            },
-            // Do segundo exibido, para o anel só mudar uma vez por segundo.
+            stage_text: self.lang.stage(stage),
+            // From the second shown, so that the ring changes only once per second.
             progress: seconds_left as f32 / duration_of(stage).as_secs() as f32,
             pomodoro_running: self.pomodoro.is_running(),
             cycle_done: self.pomodoro.cycle_done().into(),

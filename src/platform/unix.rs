@@ -1,5 +1,5 @@
-//! macOS e Linux, por programas do próprio sistema.
-//! `cfg!` em vez de `#[cfg]`: os dois ramos passam pelo compilador em qualquer alvo.
+//! macOS and Linux, through the system's own programs.
+//! `cfg!` instead of `#[cfg]`: both branches go through the compiler on any target.
 
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -9,13 +9,13 @@ use std::time::Duration;
 
 use super::process::{TIMEOUT, output, run};
 
-/// Até a primeira resposta, presume movimento reduzido: não anima contra a vontade de ninguém.
+/// Until the first answer, assumes reduced motion: never animates against anyone's will.
 static REDUCED_MOTION: AtomicBool = AtomicBool::new(true);
 
 const QUERY_INTERVAL: Duration = Duration::from_secs(10);
 
 struct Query {
-    /// Instante em que a última consulta começou.
+    /// Instant when the last query started.
     started: Option<Duration>,
     running: bool,
 }
@@ -29,8 +29,8 @@ pub fn init() {
     refresh_motion();
 }
 
-/// Consulta a preferência de movimento em segundo plano, se for hora. O valor
-/// anterior vale até a resposta chegar. Falha = `false`.
+/// Queries the motion preference in the background, if it is time. The previous
+/// value stands until the answer arrives. Failure = `false`.
 pub fn refresh_motion() {
     let now = super::monotonic();
     {
@@ -71,6 +71,13 @@ pub fn reduced_motion() -> bool {
     REDUCED_MOTION.load(Ordering::Relaxed)
 }
 
+/// macOS: the preferred languages. Linux: `LANGUAGE`, `LC_ALL`, `LC_MESSAGES` and `LANG`.
+// On Windows this module only exists for the tests, and the crate is not there.
+#[cfg(unix)]
+pub fn locales() -> impl Iterator<Item = String> {
+    sys_locale::get_locales()
+}
+
 fn motion_query(macos: bool) -> Command {
     if macos {
         command(
@@ -93,7 +100,7 @@ pub fn notify(message: &str) -> bool {
     run(notification(message, cfg!(target_os = "macos")), TIMEOUT)
 }
 
-/// Sem som não é erro.
+/// No sound is not an error.
 pub fn sound() {
     if cfg!(target_os = "macos") {
         run(
@@ -108,7 +115,7 @@ pub fn sound() {
 
 fn notification(message: &str, macos: bool) -> Command {
     if macos {
-        // O texto chega por `argv`; nunca é interpolado no script.
+        // The text arrives through `argv`; it is never interpolated into the script.
         command(
             "osascript",
             &[

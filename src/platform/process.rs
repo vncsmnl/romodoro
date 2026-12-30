@@ -1,4 +1,4 @@
-//! Execução de programas externos, com limite de tempo.
+//! Runs external programs, with a time limit.
 
 use std::io::Read;
 use std::process::{Child, Command, Stdio};
@@ -7,8 +7,8 @@ use std::time::{Duration, Instant};
 
 pub const TIMEOUT: Duration = Duration::from_secs(5);
 
-/// `true` só se o programa terminou com código zero dentro de `limit`.
-/// Sempre espera o filho, inclusive depois de encerrá-lo, para não deixar zumbi.
+/// `true` only if the program ended with code zero within `limit`.
+/// Always waits for the child, even after killing it, so as not to leave a zombie.
 pub fn run(mut command: Command, limit: Duration) -> bool {
     command
         .stdin(Stdio::null())
@@ -17,9 +17,9 @@ pub fn run(mut command: Command, limit: Duration) -> bool {
     command.spawn().is_ok_and(|child| wait(child, limit))
 }
 
-/// Saída padrão de um programa que terminou bem. Só para respostas curtas: a
-/// leitura acontece depois do fim, e uma saída longa encheria o pipe.
-// No Windows este módulo só existe para os testes, que não consultam nada.
+/// Standard output of a program that ended well. Only for short answers: the
+/// read happens after it ends, and a long output would fill the pipe.
+// On Windows this module exists only for the tests, which query nothing.
 #[cfg_attr(windows, allow(dead_code))]
 pub fn output(mut command: Command, limit: Duration) -> Option<String> {
     command
@@ -85,12 +85,12 @@ mod tests {
 
     #[test]
     fn missing_program() {
-        assert!(!run(Command::new("romodoro-nao-existe"), TIMEOUT));
+        assert!(!run(Command::new("romodoro-does-not-exist"), TIMEOUT));
     }
 
     #[test]
     fn timeout_kills_the_child() {
-        // Direto, sem shell: o encerramento não alcançaria um neto.
+        // Directly, without a shell: killing would not reach a grandchild.
         let (program, args): (&str, &[&str]) = if cfg!(windows) {
             ("ping", &["-n", "30", "127.0.0.1"])
         } else {

@@ -1,5 +1,5 @@
-//! Preferências persistidas: um arquivo texto `chave=valor` no diretório de
-//! configuração do sistema.
+//! Stored preferences: a `key=value` text file in the system's configuration
+//! directory.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -8,7 +8,7 @@ use std::{fs, io};
 use crate::core::Mode;
 pub use crate::core::controller::Prefs;
 
-/// `None` se o sistema não informar o diretório do usuário.
+/// `None` if the system does not report the user's directory.
 pub fn default_path() -> Option<PathBuf> {
     let var = |name| std::env::var_os(name).filter(|value: &OsString| !value.is_empty());
     let dir = if cfg!(windows) {
@@ -25,7 +25,7 @@ pub fn default_path() -> Option<PathBuf> {
     Some(dir.join("preferences.txt"))
 }
 
-/// Arquivo ausente, ilegível ou corrompido vale os padrões, campo a campo.
+/// A missing, unreadable or corrupted file means the defaults, field by field.
 pub fn load(path: &Path) -> Prefs {
     let mut prefs = Prefs::default();
     let bytes = fs::read(path).unwrap_or_default();
@@ -42,7 +42,7 @@ pub fn load(path: &Path) -> Prefs {
     prefs
 }
 
-/// Grava num arquivo temporário e renomeia: nunca deixa o arquivo pela metade.
+/// Writes to a temporary file and renames it: never leaves a half-written file.
 pub fn save(path: &Path, prefs: Prefs) -> io::Result<()> {
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir)?;
