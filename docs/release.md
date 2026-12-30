@@ -1,45 +1,50 @@
 # Release
 
-## Publicar
+## Publish
 
-1. Confira a versão em `Cargo.toml` (e o `Cargo.lock` atualizado).
-2. No `CHANGELOG.md`, mova o conteúdo de `## [Unreleased]` para `## [x.y.z] - AAAA-MM-DD`.
-3. Faça o commit e envie.
-4. Crie e envie a tag:
+1. Check the version in `Cargo.toml` (and that `Cargo.lock` is up to date).
+2. In `CHANGELOG.md`, move the content of `## [Unreleased]` to `## [x.y.z] - YYYY-MM-DD`.
+3. Commit and push.
+4. Create and push the tag:
 
    ```bash
    git tag vx.y.z
    git push origin vx.y.z
    ```
 
-A execução falha antes de compilar se a tag for diferente da versão do `Cargo.toml` ou se faltar a seção no `CHANGELOG.md`.
+The run fails before it compiles if the tag differs from the version in `Cargo.toml` or if the section is missing from `CHANGELOG.md`.
 
-## Ensaiar
+## Rehearse
 
-Em Actions, execute o workflow **Release** manualmente (`workflow_dispatch`). Ele faz tudo, menos publicar, e aceita as notas ainda em `[Unreleased]`. Os pacotes ficam como artefatos da execução.
+In Actions, run the **Release** workflow manually (`workflow_dispatch`). It does everything except publish, and accepts notes that are still under `[Unreleased]`. The packages are kept as artifacts of the run.
 
-## O que é gerado
+## What is built
 
-Se o Inno Setup não estiver no executor, o workflow instala a versão 6.7.1 pelo Chocolatey.
+If Inno Setup is not on the runner, the workflow installs version 6.7.1 from Chocolatey.
 
-| Pacote | Executor |
+| Package | Runner |
 |---|---|
-| Instalador Windows x64 e x86 | `windows-2025` |
-| Instalador Windows arm64 | `windows-11-arm` |
-| `.deb`, `.rpm` e `tar.gz` Linux x64 e arm64 | `ubuntu-22.04`, `ubuntu-22.04-arm` |
-| `.dmg` e `tar.gz` macOS x64 e arm64 | `macos-15-intel`, `macos-15` |
-| Manifestos WinGet (`.zip`) | `windows-2025` |
+| Windows x64 and x86 installers | `windows-2025` |
+| Windows arm64 installer | `windows-11-arm` |
+| Linux x64 and arm64 `.deb`, `.rpm` and `tar.gz` | `ubuntu-22.04`, `ubuntu-22.04-arm` |
+| macOS x64 and arm64 `.dmg` and `tar.gz` | `macos-15-intel`, `macos-15` |
+| WinGet manifests (`.zip`) | `windows-2025` |
 
-Cada pacote tem um `.sha256`, e todos os pacotes com o app incluem o `LICENSE` (MIT). A execução falha se o executável passar de 10 MB no Windows ou 15 MB no Linux e no macOS, se o instalador não instalar, atualizar e desinstalar como esperado, ou se um pacote Unix perder o bit de execução.
+Each package has a `.sha256`, and every package that contains the app includes the `LICENSE` (MIT). The run fails if:
 
-### Testes dos pacotes de Linux e macOS
+- the executable is larger than 10 MB on Windows, or 15 MB on Linux and macOS;
+- a Windows installer does not install, upgrade and uninstall as expected;
+- a Unix package loses the executable bit;
+- one of the Linux or macOS package tests below fails.
 
-- **`.deb` e `.rpm`:** `installer/tests/verify-linux-packages.sh` instala cada um em contêineres limpos (Ubuntu 22.04, Debian 12, Fedora 43 e openSUSE Leap 16), só com as dependências obrigatórias, espera a janela do app e desinstala. Vale para x64 e arm64.
-- **`.dmg`:** `installer/tests/verify-macos-dmg.sh` monta a imagem, confere a assinatura, a arquitetura e a versão, e abre o app copiado dela.
+### Linux and macOS package tests
 
-O app carrega as bibliotecas do X11 e do Wayland só ao abrir, então elas não aparecem no `ldd`. Se uma atualização do Slint ou do winit passar a usar outra, acrescente-a em `packaging/linux/control.template` e em `packaging/linux/romodoro.spec`.
+- **`.deb` and `.rpm`:** `installer/tests/verify-linux-packages.sh` installs each one in clean containers (Ubuntu 22.04, Debian 12, Fedora 43 and openSUSE Leap 16) with only the required dependencies, waits for the app window, and uninstalls. This covers x64 and arm64.
+- **`.dmg`:** `installer/tests/verify-macos-dmg.sh` mounts the image, checks the signature, architecture and version, and opens the app copied from it.
 
-Para repetir o teste do Linux na sua máquina, com o Docker aberto e os pacotes em `dist`:
+The app loads the X11 and Wayland libraries only when it opens, so they do not appear in `ldd`. If an update of Slint or winit starts to use another library, add it to `packaging/linux/control.template` and `packaging/linux/romodoro.spec`.
+
+To repeat the Linux test on your machine, with Docker running and the packages in `dist`:
 
 ```bash
 bash installer/tests/verify-linux-packages.sh dist x64 x.y.z
@@ -47,21 +52,21 @@ bash installer/tests/verify-linux-packages.sh dist x64 x.y.z
 
 ## WinGet
 
-O release valida os manifestos com `winget validate`, instalando o winget pelo módulo `Microsoft.WinGet.Client` se o executor não o tiver. Sem validação, a execução falha, também no ensaio manual.
+The release validates the manifests with `winget validate`, and installs winget from the `Microsoft.WinGet.Client` module if the runner does not have it. Without validation the run fails, also in the manual rehearsal.
 
-O release anexa os manifestos. A publicação no catálogo público é um pull request separado em `microsoft/winget-pkgs`. Depois de aceito:
+The release attaches the manifests. Publishing to the public catalog is a separate pull request in `microsoft/winget-pkgs`. Once it is accepted:
 
 ```powershell
 winget install --id vncsmnl.Romodoro -e
 ```
 
-## Atualização a partir da 0.4.0
+## Upgrading from 0.4.0
 
-Os três instaladores usam o mesmo `AppId`. O x86 mantém o modo 64 bits em Windows de 64 bits, como até a 0.4.0, para não criar uma segunda instalação.
+The three installers use the same `AppId`. The x86 installer keeps 64-bit mode on 64-bit Windows, as it did up to 0.4.0, so that it does not create a second installation.
 
-O teste do instalador semeia os arquivos antigos e a chave de desinstalação da 0.4.0 e confere que continua havendo uma só instalação, na mesma pasta. Ele não executa o instalador antigo: a atualização sobre uma 0.4.0 real não é testada.
+The installer test seeds the old files and the 0.4.0 uninstall key, and checks that there is still only one installation, in the same folder. It does not run the old installer: an upgrade over a real 0.4.0 is not tested.
 
-## Pendências
+## Open items
 
-- **Ubuntu 22.04:** o GitHub interrompe temporariamente esses executores em 23/03, 30/03, 06/04 e 13/04/2027 e os remove em 17/04/2027 ([aviso](https://github.com/actions/runner-images/issues/14254)). Antes disso, compile o Linux em um contêiner 22.04 ou passe para o 24.04, o que aumenta a glibc mínima para 2.39.
-- **Assinatura:** o instalador do Windows, o `.deb` e o `.rpm` não são assinados, e o app do macOS tem apenas assinatura ad hoc.
+- **Ubuntu 22.04:** GitHub temporarily interrupts these runners on March 23 and 30 and April 6 and 13, 2027, and removes them on April 17, 2027 ([notice](https://github.com/actions/runner-images/issues/14254)). Before that, build Linux in a 22.04 container or move to 24.04, which raises the minimum glibc to 2.39.
+- **Signing:** the Windows installer, the `.deb` and the `.rpm` are not signed, and the macOS app has only an ad hoc signature.

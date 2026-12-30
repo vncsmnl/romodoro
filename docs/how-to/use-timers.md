@@ -1,62 +1,64 @@
-# Guia de uso
+# User guide
 
-## Janela
+The interface is in Brazilian Portuguese. This guide gives the on-screen name of a control in parentheses where it helps.
 
-As três abas no topo alternam o modo. Clicar na aba ativa não faz nada. O cabeçalho inteiro arrasta a janela.
+## Window
 
-O botão de pílula (ou um duplo clique no cabeçalho) reduz a janela; um duplo clique na pílula volta ao tamanho anterior. O botão de alfinete liga e desliga o “sempre no topo”.
+The three tabs at the top switch the mode: clock (**Relógio**), stopwatch (**Cronômetro**) and **Pomodoro**. Clicking the active tab does nothing. You can drag the window by any part of the header.
 
-No Wayland, o sistema não permite que o app se coloque sempre no topo (o winit 0.30 ignora o pedido), então a opção não tem efeito. Em sessões X11 ela funciona.
+The pill button (**Modo pílula**), or a double-click on the header, shrinks the window. A double-click on the pill restores the previous size. The pin button (**Sempre no topo**) turns "always on top" on and off.
 
-Com “reduzir movimento” ligado no sistema (Windows, macOS ou GNOME no Linux), a interface não anima; só continua a mudança suave de cor ao passar o mouse. No macOS e no Linux, uma mudança da opção com o app aberto vale depois da próxima troca de aba ou de pílula.
+On Wayland, the system does not let the app put itself always on top (winit 0.30 ignores the request), so the option has no effect. It works in X11 sessions.
 
-A janela pode ser redimensionada (mínimo de 300 × 400), e o tamanho é mantido ao trocar de aba e ao voltar da pílula.
+With "reduce motion" turned on in the system (Windows, macOS, or GNOME on Linux), the interface does not animate; only the soft color change on hover remains. On macOS and Linux, if you change the setting while the app is open, it takes effect after the next tab or pill switch.
 
-## Relógio
+You can resize the window (minimum 300 × 400). It keeps its size when you switch tabs and when you leave the pill.
 
-Mostra a hora local em 24 horas e a data, por exemplo `quarta-feira, 30 de dezembro`.
+## Clock
 
-## Cronômetro
+Shows the local time in 24-hour format and the date in Portuguese, for example `quarta-feira, 30 de dezembro`.
 
-`Espaço` inicia ou pausa, `L` registra uma volta (só com o cronômetro em andamento) e `R` zera o tempo e as voltas. As voltas aparecem da mais nova para a mais antiga, com número, total e diferença. As horas continuam acumulando depois de 24.
+## Stopwatch
+
+`Space` starts or pauses, `L` records a lap (only while the stopwatch is running), and `R` clears the time and the laps. Laps are listed newest first, with their number, total and difference. The hours keep counting past 24.
 
 ## Pomodoro
 
-`Espaço` inicia ou pausa. O ciclo é de 25 minutos de foco e 5 de pausa curta; depois de 4 focos concluídos vem uma pausa longa de 15.
+`Space` starts or pauses. The cycle is 25 minutes of focus and a 5-minute short break; after 4 completed focuses there is a 15-minute long break.
 
-- Ao fim de cada etapa há notificação e som, e a próxima começa sozinha. Se a notificação falhar, um aviso aparece na janela.
-- **Pular** (`S`) vai para a próxima etapa sem aviso. Um foco pulado não conta como concluído e leva a uma pausa curta.
-- **Reiniciar** (`R`) volta a etapa atual ao tempo total e pausa.
-- O Pomodoro continua em qualquer aba e na pílula.
-- Se o computador for suspenso e a etapa vencer há mais de 1 minuto, só ela é concluída; a próxima fica inteira e pausada. Vale no Windows, no Linux e no macOS.
-- O andamento do Pomodoro não é salvo ao fechar o app.
+- At the end of each stage there is a notification and a sound, and the next stage starts on its own. If the notification fails, a notice appears in the window.
+- **Skip** (**Pular etapa**, `S`) goes to the next stage without a notification. A skipped focus does not count as completed and leads to a short break.
+- **Reset** (**Reiniciar etapa**, `R`) returns the current stage to its full time and pauses it.
+- The Pomodoro keeps running in any tab and in the pill.
+- If the computer sleeps and the stage ended more than 1 minute ago, only that stage completes; the next one stays full and paused. This applies to Windows, Linux and macOS.
+- The Pomodoro progress is not saved when you close the app.
 
-## Atalhos
+## Shortcuts
 
-No macOS, use `Command` no lugar de `Ctrl`.
+On macOS, use `Command` instead of `Ctrl`.
 
-| Tecla | Ação |
+| Key | Action |
 |---|---|
-| `Espaço` | Iniciar ou pausar |
-| `R` | Reiniciar |
-| `L` | Registrar volta (com o cronômetro em andamento) |
-| `S` | Pular etapa |
-| `1`, `2`, `3` ou `Ctrl+1`, `Ctrl+2`, `Ctrl+3` | Relógio, Cronômetro, Pomodoro |
-| `Ctrl+M` | Modo pílula |
-| `Ctrl+T` | Sempre no topo (sem efeito no Wayland) |
-| `Esc` | Fechar o aviso ou sair da pílula |
-| `Tab` | Percorrer os controles |
+| `Space` | Start or pause |
+| `R` | Reset |
+| `L` | Record a lap (while the stopwatch is running) |
+| `S` | Skip the stage |
+| `1`, `2`, `3` or `Ctrl+1`, `Ctrl+2`, `Ctrl+3` | Clock, stopwatch, Pomodoro |
+| `Ctrl+M` | Pill mode |
+| `Ctrl+T` | Always on top (no effect on Wayland) |
+| `Esc` | Close the notice or leave the pill |
+| `Tab` | Move through the controls |
 
-Com um botão em foco, `Espaço` ou `Enter` acionam apenas esse botão.
+When a button has the focus, `Space` or `Enter` activates only that button.
 
-## Preferências
+## Preferences
 
-O app guarda o último modo e a opção “sempre no topo” em `preferences.txt`:
+The app stores the last mode and the "always on top" option in `preferences.txt`:
 
-| Sistema | Pasta |
+| System | Folder |
 |---|---|
 | Windows | `%APPDATA%\Romodoro` |
 | macOS | `~/Library/Application Support/Romodoro` |
-| Linux | `$XDG_CONFIG_HOME/romodoro` ou, sem essa variável, `~/.config/romodoro` |
+| Linux | `$XDG_CONFIG_HOME/romodoro` or, without that variable, `~/.config/romodoro` |
 
-Se o arquivo faltar ou estiver corrompido, valem os padrões. Para voltar a eles, feche o app e apague o arquivo.
+If the file is missing or corrupted, the defaults apply. To go back to them, close the app and delete the file.

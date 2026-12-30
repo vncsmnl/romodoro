@@ -63,7 +63,7 @@ cargo run
 cargo test
 ```
 
-The [documentation](docs/index.md) (in Portuguese) covers usage, architecture and releases.
+The [documentation](docs/index.md) covers usage, architecture and releases.
 
 <!-- wikikit:front-door:end -->
 
