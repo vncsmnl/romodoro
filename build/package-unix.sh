@@ -25,7 +25,7 @@ case "$os" in
   linux)
     mkdir -p "$work/stage/$name"
     install -m 755 "$binary" "$work/stage/$name/romodoro"
-    install -m 644 "$root/packaging/linux/romodoro.desktop" "$root/packaging/icons/romodoro.png" "$work/stage/$name/"
+    install -m 644 "$root/packaging/linux/romodoro.desktop" "$root/packaging/icons/romodoro.png" "$root/LICENSE" "$work/stage/$name/"
     entry=$name
     executable="$name/romodoro"
     ;;
@@ -33,6 +33,7 @@ case "$os" in
     contents="$work/stage/Romodoro.app/Contents"
     mkdir -p "$contents/MacOS" "$contents/Resources" "$work/romodoro.iconset"
     install -m 755 "$binary" "$contents/MacOS/romodoro"
+    install -m 644 "$root/LICENSE" "$contents/Resources/LICENSE"
     sed "s/{{VERSION}}/$version/g" "$root/packaging/macos/Info.plist.template" > "$contents/Info.plist"
     plutil -lint "$contents/Info.plist"
     for size in 16 32 128 256 512; do

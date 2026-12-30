@@ -109,6 +109,7 @@ Type: files; Name: "{localappdata}\Romodoro\toast-icon.png"
 
 [Files]
 Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "Romodoro.exe"; Flags: ignoreversion
+Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\Romodoro"; Filename: "{app}\Romodoro.exe"; AppUserModelID: "vncsmnl.Romodoro"

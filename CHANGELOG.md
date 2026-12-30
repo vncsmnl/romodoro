@@ -17,6 +17,7 @@ All notable changes to Romodoro are documented here. Release notes are generated
 
 ### Added
 
+- MIT license, included in every package.
 - Keyboard shortcuts for every main action, including `1`, `2` and `3`, with or without `Ctrl`, to switch modes.
 - Pill and pin buttons in the header.
 - Reduced-motion system setting is honored on Windows, macOS and GNOME.

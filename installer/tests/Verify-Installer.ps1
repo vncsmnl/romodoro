@@ -106,6 +106,7 @@ try {
 
     $installed = Join-Path $folder 'Romodoro.exe'
     Assert-True (Test-Path -LiteralPath $installed) "Not installed in $folder"
+    Assert-True (Test-Path -LiteralPath (Join-Path $folder 'LICENSE')) 'License file was not installed'
     Assert-True (-not (Test-Path -LiteralPath $folder32)) "Also installed in $folder32"
     Assert-True (-not (Test-Path -LiteralPath $key32)) 'A second uninstall entry was created in the 32-bit view'
     Assert-True ((Get-FileHash -LiteralPath $installed).Hash -eq (Get-FileHash -LiteralPath $ExePath).Hash) 'Installed executable differs from the built one'
