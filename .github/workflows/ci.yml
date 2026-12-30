@@ -5,46 +5,103 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Não definir RUSTFLAGS: substituiria as opções de .cargo/config.toml (CRT estático).
+env:
+  RUST_TOOLCHAIN: "1.100.1"
+  CARGO_TERM_COLOR: always
+
 jobs:
-  quality:
-    name: Quality and tests
-    runs-on: ubuntu-latest
+  fmt:
+    name: Formatação
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          dotnet-version: 10.0.x
+          persist-credentials: false
+      - run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component rustfmt
+          cargo "+$RUST_TOOLCHAIN" fmt --all --check
 
-      - name: Cache NuGet packages
-        uses: actions/cache@v4
+  rust:
+    name: ${{ matrix.task }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-24.04, macos-15]
+        task: [clippy, test]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', 'Directory.Packages.props') }}
-          restore-keys: |
-            ${{ runner.os }}-nuget-
+          persist-credentials: false
 
-      - name: Restore
-        run: dotnet restore Romodoro.sln
+      - name: Dependências de sistema do Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libfontconfig-dev libxkbcommon-dev libxcb-shape0-dev libxcb-xfixes0-dev
 
-      - name: Verify formatting
-        run: dotnet format whitespace Romodoro.sln --verify-no-changes
+      - name: Rust
+        shell: bash
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component clippy
+          rustup default "$RUST_TOOLCHAIN"
 
-      - name: Build with analyzers
-        run: dotnet build Romodoro.sln --configuration Release --no-restore
-
-      - name: Run tests
-        run: dotnet test Romodoro.sln --configuration Release --no-build --logger "trx;LogFileName=test-results.trx"
-
-      - name: Publish test results
-        if: always()
-        uses: actions/upload-artifact@v4
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          name: test-results
-          path: '**/TestResults/*.trx'
+          key: ${{ matrix.task }}
+
+      - name: Clippy
+        if: matrix.task == 'clippy'
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Testes
+        if: matrix.task == 'test'
+        run: cargo test --locked
+
+      - name: Compilar o aplicativo para empacotar
+        if: matrix.task == 'test'
+        run: cargo build --locked
+
+      - name: Instalador real (instala, atualiza e desinstala)
+        if: matrix.task == 'test' && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = ./build/Get-ReleaseInfo.ps1 -AllowUnreleased
+          $exe = 'target/debug/romodoro.exe'
+          $installer = ./build/Build-Installer.ps1 -Architecture x64 -ExePath $exe -Version $version -OutputDirectory dist
+          # O limite de tamanho vale para o release; o binário de depuração é maior.
+          ./installer/tests/Verify-Installer.ps1 -InstallerPath $installer -ExePath $exe -Version $version -Architecture x64 -MaxBytes 1GB
+
+      - name: Pacote Linux ou macOS (extrai e confere o bit de execução)
+        if: matrix.task == 'test' && runner.os != 'Windows'
+        run: |
+          os=linux; arch=x64
+          if [ "$RUNNER_OS" = macOS ]; then os=macos; arch=arm64; fi
+          bash build/package-unix.sh "$os" "$arch" target/debug/romodoro 0.0.0 dist
+
+  packaging:
+    name: Testes de empacotamento (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-24.04]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - shell: pwsh
+        run: ./build/Invoke-Tests.ps1

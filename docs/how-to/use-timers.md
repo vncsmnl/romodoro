@@ -1,38 +1,50 @@
-# Usar os temporizadores
+# Guia de uso
 
-## Alternar modo
+## Janela
 
-Selecione uma das três abas no topo:
+As três abas no topo alternam o modo. Clicar na aba ativa não faz nada. O cabeçalho inteiro arrasta a janela.
 
-- **Relógio** mostra hora e data locais em português.
-- **Cronômetro** mede o tempo transcorrido.
-- **Pomodoro** alterna foco e pausas automaticamente.
+O botão de pílula (ou um duplo clique no cabeçalho) reduz a janela; um duplo clique na pílula volta ao tamanho anterior. O botão de alfinete liga e desliga o “sempre no topo”.
+
+A janela pode ser redimensionada (mínimo de 300 × 400), e o tamanho é mantido ao trocar de aba e ao voltar da pílula.
 
 ## Relógio
 
-O Relógio atualiza hora e data automaticamente. Ele usa o fuso local e formato de 24 horas.
+Mostra a hora local em 24 horas e a data, por exemplo `quarta-feira, 30 de dezembro`.
 
 ## Cronômetro
 
-1. Selecione **Cronômetro**.
-2. Pressione o botão central para iniciar ou pausar.
-3. Pressione `↺` para zerar o tempo e remover voltas.
-4. Pressione `⚑` para registrar uma volta.
-
-O estado permanece enquanto você alterna de modo. A apresentação mostra horas, minutos e segundos.
+`Espaço` inicia ou pausa, `L` registra uma volta e `R` zera o tempo e as voltas. As voltas aparecem da mais nova para a mais antiga, com número, total e diferença. As horas continuam acumulando depois de 24.
 
 ## Pomodoro
 
-1. Selecione **Pomodoro**.
-2. Pressione `▶` para iniciar o foco de 25 minutos.
-3. Pressione `Ⅱ` para pausar ou retomar.
-4. Pressione `↺` para reiniciar a etapa atual.
-5. Aguarde a pausa curta de 5 minutos; após quatro focos, a pausa terá 15 minutos.
+`Espaço` inicia ou pausa. O ciclo é de 25 minutos de foco e 5 de pausa curta; depois de 4 focos concluídos vem uma pausa longa de 15.
 
-Cada transição tenta enviar notificação do sistema e reproduzir som. Se o sistema não oferecer o recurso, o aplicativo usa o fallback visual.
+- Ao fim de cada etapa há notificação e som, e a próxima começa sozinha. Se a notificação falhar, um aviso aparece na janela.
+- **Pular** (`S`) vai para a próxima etapa sem aviso. Um foco pulado não conta como concluído e leva a uma pausa curta.
+- **Reiniciar** (`R`) volta a etapa atual ao tempo total e pausa.
+- O Pomodoro continua em qualquer aba e na pílula.
+- Se o computador ficar suspenso por mais de 1 minuto além do fim de uma etapa, só ela é concluída; a próxima fica inteira e pausada.
+- O andamento do Pomodoro não é salvo ao fechar o app.
 
-## Manter a janela visível
+## Atalhos
 
-Marque **Sempre no topo** no rodapé. O estado vale para todos os modos enquanto o aplicativo estiver aberto.
+No macOS, use `Command` no lugar de `Ctrl`.
 
-_Verified against `main`@`b529247` on 2026-09-18._
+| Tecla | Ação |
+|---|---|
+| `Espaço` | Iniciar ou pausar |
+| `R` | Reiniciar |
+| `L` | Registrar volta |
+| `S` | Pular etapa |
+| `Ctrl+1`, `Ctrl+2`, `Ctrl+3` | Relógio, Cronômetro, Pomodoro |
+| `Ctrl+M` | Modo pílula |
+| `Ctrl+T` | Sempre no topo |
+| `Esc` | Fechar o aviso ou sair da pílula |
+| `Tab` | Percorrer os controles |
+
+Com um botão em foco, `Espaço` ou `Enter` acionam apenas esse botão.
+
+## Preferências
+
+O app guarda o último modo e a opção “sempre no topo”. Se o arquivo faltar ou estiver corrompido, valem os padrões.

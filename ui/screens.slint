@@ -1,0 +1,319 @@
+import { Theme, Motion, Ui } from "theme.slint";
+import { Icons } from "icons.slint";
+import { RoundButton, Enter } from "controls.slint";
+import { Ring } from "ring.slint";
+import { App, Lap } from "state.slint";
+
+export component ClockScreen inherits Rectangle {
+    property <length> size: min(112px, (self.width - 32px) / 5, self.height / 3);
+    property <length> block: self.size * 1.25 + 40px;
+    property <length> top: max(0px, (self.height - self.block) / 2 - 12px);
+
+    Enter {
+        index: 0;
+        y: root.top;
+        width: parent.width;
+        height: root.size * 1.25;
+        Text {
+            width: 100%;
+            height: 100%;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            text: App.clock-time;
+            color: Theme.text;
+            font-size: root.size;
+            font-weight: 500;
+        }
+    }
+    Enter {
+        index: 1;
+        y: root.top + root.size * 1.25 + 8px;
+        width: parent.width;
+        height: 40px;
+        Text {
+            x: 16px;
+            width: parent.width - 32px;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+            text: App.clock-date;
+            color: Theme.muted;
+            font-size: clamp(root.width / 36, 15px, 20px);
+        }
+    }
+}
+
+component LapRow inherits Rectangle {
+    in property <Lap> lap;
+    in property <int> index;
+    property <bool> shown;
+    height: 32px;
+
+    accessible-role: text;
+    accessible-label: "Volta " + self.lap.number + ", total " + self.lap.total + ", diferença " + self.lap.delta;
+
+    Timer {
+        interval: 16ms;
+        running: !root.shown;
+        triggered => { root.shown = true; }
+    }
+
+    Rectangle {
+        y: root.shown ? 0px : 8px;
+        width: parent.width;
+        height: parent.height;
+        opacity: root.shown ? 1 : 0;
+        animate y, opacity {
+            duration: Motion.enter;
+            delay: min(root.index, 3) * Motion.stagger;
+            easing: Motion.out;
+        }
+
+        Rectangle {
+            y: 0px;
+            height: 1px;
+            background: Theme.surface;
+        }
+        Text {
+            x: 4px;
+            height: 100%;
+            vertical-alignment: center;
+            text: "Volta " + root.lap.number;
+            color: Theme.muted;
+            font-size: 12px;
+            accessible-role: none;
+        }
+        Text {
+            x: parent.width * 0.24;
+            width: parent.width * 0.38;
+            height: 100%;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+            text: root.lap.delta;
+            color: Theme.muted;
+            font-size: 12px;
+            accessible-role: none;
+        }
+        Text {
+            x: parent.width * 0.62;
+            width: parent.width * 0.38 - 8px;
+            height: 100%;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+            text: root.lap.total;
+            color: Theme.text;
+            font-size: 14px;
+            font-weight: 500;
+            accessible-role: none;
+        }
+    }
+}
+
+export component StopwatchScreen inherits Rectangle {
+    property <bool> has-laps: App.laps.length > 0;
+    property <length> size: min(88px, (self.width - 32px) / max(5.0, App.stopwatch-time.character-count * 0.62), self.height / 5.4);
+    property <length> time-height: self.size * 1.2;
+    // sem voltas o bloco fica centrado; com voltas sobe para dar lugar à lista
+    property <length> top: self.has-laps ? max(0px, min(24px, (self.height - 280px) / 4)) : max(0px, (self.height - self.time-height - 118px) / 2 - 8px);
+    property <duration> slide;
+    animate top { duration: self.slide; easing: Motion.out; }
+    changed has-laps => { self.slide = Motion.enter; }
+    changed height => { self.slide = 0ms; }
+
+    Enter {
+        index: 0;
+        y: root.top;
+        width: parent.width;
+        height: root.time-height + 26px;
+        Text {
+            width: 100%;
+            height: root.time-height;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            text: App.stopwatch-time;
+            color: Theme.text;
+            font-size: root.size;
+            font-weight: 500;
+        }
+        Text {
+            y: root.time-height + 6px;
+            width: 100%;
+            height: 18px;
+            horizontal-alignment: center;
+            text: App.stopwatch-state;
+            color: Theme.muted;
+            font-size: 13px;
+        }
+    }
+
+    property <length> buttons-y: root.top + root.time-height + 38px;
+
+    Enter {
+        index: 1;
+        y: root.buttons-y;
+        x: (parent.width - self.width) / 2;
+        width: 208px;
+        height: 72px;
+        RoundButton {
+            x: 0px;
+            y: 10px;
+            icon: Icons.reset;
+            label: "Reiniciar cronômetro";
+            enabled: App.stopwatch-running || App.stopwatch-state != "Pronto";
+            activate => { App.reset(); }
+        }
+        RoundButton {
+            x: 68px;
+            y: 0px;
+            primary: true;
+            solid: true;
+            icon: App.stopwatch-running ? Icons.pause : Icons.play;
+            label: App.stopwatch-running ? "Pausar cronômetro" : "Iniciar cronômetro";
+            activate => { App.toggle(); }
+        }
+        RoundButton {
+            x: 156px;
+            y: 10px;
+            icon: Icons.lap;
+            label: "Registrar volta";
+            enabled: App.stopwatch-running;
+            activate => { App.lap(); }
+        }
+    }
+
+    if root.has-laps: list := Flickable {
+        // indicador de rolagem
+        property <length> content: App.laps.length * 32px;
+        width: min(parent.width - 32px, 480px);
+        x: (parent.width - self.width) / 2;
+        y: root.buttons-y + 84px;
+        height: max(0px, parent.height - self.y);
+        content-height: max(self.height, rows.preferred-height);
+
+        rows := VerticalLayout {
+            alignment: start;
+            for lap[index] in App.laps: LapRow {
+                lap: lap;
+                index: index;
+            }
+        }
+        if list.content > list.height: Rectangle {
+            x: list.width - 3px - list.content-x;
+            y: -list.content-y - list.content-y * (list.height - self.height) / (list.content - list.height);
+            width: 3px;
+            height: max(16px, list.height * list.height / list.content);
+            border-radius: 1.5px;
+            background: Theme.border;
+        }
+    }
+}
+
+export component PomodoroScreen inherits Rectangle {
+    property <length> ring-size: max(96px, min(self.height - 80px, self.width - 48px, 400px));
+    property <length> top: max(0px, (self.height - self.ring-size - 80px) / 2);
+    property <bool> compact: self.ring-size < 160px;
+
+    // Troca do rótulo da etapa: some, troca no meio e volta. Só `animate`, para respeitar "reduzir movimento".
+    property <string> stage-text: App.stage-text;
+    property <string> stage-new;
+    property <string> stage-old;
+    property <int> stage-swaps;
+    property <float> stage-anim: self.stage-swaps;
+    animate stage-anim { duration: Motion.sweep; easing: linear; }
+    property <float> stage-t: clamp(1 - (self.stage-swaps - self.stage-anim), 0, 1);
+    property <float> stage-shown: abs(2 * self.stage-t - 1);
+    init => {
+        self.stage-old = App.stage-text;
+        self.stage-new = App.stage-text;
+    }
+    changed stage-text => {
+        self.stage-old = self.stage-new;
+        self.stage-new = self.stage-text;
+        self.stage-swaps += 1;
+    }
+
+    Enter {
+        index: 0;
+        x: (parent.width - self.width) / 2;
+        y: root.top;
+        width: root.ring-size;
+        height: self.width;
+
+        Ring {
+            width: 100%;
+            height: 100%;
+            progress: App.progress;
+            completions: App.completions;
+        }
+        Text {
+            y: parent.height * 0.5 - self.height * (root.compact ? 0.66 : 0.72);
+            width: 100%;
+            height: self.font-size * 1.25;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            text: App.pomodoro-time;
+            color: Theme.text;
+            font-size: min(72px, root.ring-size * 0.23);
+            font-weight: 500;
+        }
+        Text {
+            y: parent.height * 0.57 + (1 - root.stage-shown) * 6px;
+            width: 100%;
+            height: 18px;
+            horizontal-alignment: center;
+            text: root.stage-t < 0.5 ? root.stage-old : root.stage-new;
+            opacity: root.stage-shown;
+            color: Theme.muted;
+            font-size: 13px;
+        }
+        dots := Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: parent.height * (root.compact ? 0.74 : 0.71);
+            width: 50px;
+            height: 8px;
+            accessible-role: text;
+            accessible-label: App.cycle-done + " de 4 focos concluídos no ciclo";
+            for i in 4: Rectangle {
+                property <bool> done: i < App.cycle-done;
+                x: i * 14px + (self.done ? 0px : 1px);
+                y: self.done ? 0px : 1px;
+                width: self.done ? 8px : 6px;
+                height: self.width;
+                border-radius: self.width / 2;
+                background: self.done ? Theme.text : Theme.border;
+                animate x, y, width, background { duration: Motion.release; easing: Motion.bounce-strong; }
+            }
+        }
+    }
+
+    Enter {
+        index: 1;
+        x: (parent.width - self.width) / 2;
+        y: root.top + root.ring-size + 8px;
+        width: 208px;
+        height: 72px;
+        RoundButton {
+            x: 0px;
+            y: 10px;
+            icon: Icons.reset;
+            label: "Reiniciar etapa";
+            enabled: App.pomodoro-running || App.progress < 1;
+            activate => { App.reset(); }
+        }
+        RoundButton {
+            x: 68px;
+            primary: true;
+            solid: true;
+            icon: App.pomodoro-running ? Icons.pause : Icons.play;
+            label: App.pomodoro-running ? "Pausar Pomodoro" : "Iniciar Pomodoro";
+            activate => { App.toggle(); }
+        }
+        RoundButton {
+            x: 156px;
+            y: 10px;
+            icon: Icons.skip;
+            solid: true;
+            label: "Pular etapa";
+            activate => { App.skip(); }
+        }
+    }
+}

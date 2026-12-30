@@ -1,0 +1,32 @@
+// Ícones em grade 24×24, traço arredondado.
+export global Icons {
+    out property <string> clock: "M 12 3 A 9 9 0 0 1 12 21 A 9 9 0 0 1 12 3 M 12 7 L 12 12 L 15.5 14";
+    out property <string> stopwatch: "M 9 2.5 L 15 2.5 M 12 2.5 L 12 6 M 12 6 A 7.75 7.75 0 0 1 12 21.5 A 7.75 7.75 0 0 1 12 6 M 12 13.75 L 15 10.75 M 18 6 L 19.5 7.5";
+    out property <string> tomato: "M 12 8 C 7 5.5 3.5 9 3.5 13.5 C 3.5 18.5 7.5 21.5 12 21.5 C 16.5 21.5 20.5 18.5 20.5 13.5 C 20.5 9 17 5.5 12 8 M 12 8 L 12 3 M 12 8 C 11 5.5 9 4.5 6.5 5 M 12 8 C 13 5.5 15 4.5 17.5 5";
+    out property <string> pill: "M 10 19 L 5 19 A 2 2 0 0 1 3 17 L 3 7 A 2 2 0 0 1 5 5 L 19 5 A 2 2 0 0 1 21 7 L 21 10 M 15.5 13.5 L 18.5 13.5 A 3 3 0 0 1 18.5 19.5 L 15.5 19.5 A 3 3 0 0 1 15.5 13.5";
+    out property <string> pin: "M 8.5 3.5 L 15.5 3.5 M 10 3.5 L 10 10 L 7 14 L 17 14 L 14 10 L 14 3.5 M 12 14 L 12 20.5";
+    out property <string> minimize: "M 6 12 L 18 12";
+    out property <string> close: "M 7 7 L 17 17 M 17 7 L 7 17";
+    out property <string> play: "M 8.5 5.5 L 18.5 12 L 8.5 18.5 Z";
+    out property <string> pause: "M 7 5.5 L 9.5 5.5 L 9.5 18.5 L 7 18.5 Z M 14.5 5.5 L 17 5.5 L 17 18.5 L 14.5 18.5 Z";
+    out property <string> reset: "M 5 12 A 7 7 0 1 0 7.2 6.9 M 7 3 L 7 7.2 L 11.2 7.2";
+    out property <string> lap: "M 6.5 21 L 6.5 4 L 18 4 L 15 8.5 L 18 13 L 6.5 13";
+    out property <string> skip: "M 6 6 L 14 12 L 6 18 Z M 18 6 L 18 18";
+}
+
+export component Icon inherits Path {
+    in property <string> d;
+    in property <color> color;
+    in property <bool> solid;
+    in property <length> thickness: 1.7px;
+    commands: self.d;
+    width: 20px;
+    height: self.width;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: self.solid ? self.color : transparent;
+    stroke: self.color;
+    stroke-width: self.thickness;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+}

@@ -1,49 +1,120 @@
+# Sem parâmetros: confere o roteiro do Inno Setup (roda em qualquer máquina).
+# Com -InstallerPath: instala o instalador real, confere o resultado e desinstala.
+# Essa parte exige administrador e uma máquina sem Romodoro (executor de CI).
 [CmdletBinding()]
 param(
-    [string] $IsccPath,
-    [string] $PublishDir,
-    [string] $OutputDir,
-    [ValidateSet('x86', 'x64', 'arm64')]
-    [string] $Architecture = 'x64'
+    [string] $InstallerPath,
+    [string] $ExePath,
+    [string] $Version,
+    [ValidateSet('x86', 'x64', 'arm64')][string] $Architecture = 'x64',
+    [long] $MaxBytes = 10MB
 )
 
 $ErrorActionPreference = 'Stop'
-$scriptPath = Join-Path (Join-Path $PSScriptRoot '..') 'Romodoro.iss'
-if (-not (Test-Path -LiteralPath $scriptPath -PathType Leaf)) {
-    throw "Installer script was not found: $scriptPath"
+
+function Assert-True([bool] $Condition, [string] $Message) {
+    if (-not $Condition) { throw $Message }
 }
 
-$installer = Get-Content -Raw -LiteralPath $scriptPath
+# Lista própria, independente do roteiro, do que as versões 0.3.0 e 0.4.0 instalavam.
+$legacy = @(
+    'Avalonia.Base.dll', 'Avalonia.Controls.dll', 'Avalonia.DesignerSupport.dll', 'Avalonia.Desktop.dll',
+    'Avalonia.Dialogs.dll', 'Avalonia.Fonts.Inter.dll', 'Avalonia.FreeDesktop.AtSpi.dll', 'Avalonia.FreeDesktop.dll',
+    'Avalonia.HarfBuzz.dll', 'Avalonia.Markup.Xaml.dll', 'Avalonia.Markup.dll', 'Avalonia.Metal.dll',
+    'Avalonia.MicroCom.dll', 'Avalonia.Native.dll', 'Avalonia.OpenGL.dll', 'Avalonia.Remote.Protocol.dll',
+    'Avalonia.Skia.dll', 'Avalonia.Themes.Fluent.dll', 'Avalonia.Vulkan.dll', 'Avalonia.Win32.Automation.dll',
+    'Avalonia.Win32.dll', 'Avalonia.X11.dll', 'Avalonia.dll', 'HarfBuzzSharp.dll', 'MicroCom.Runtime.dll',
+    'Romodoro.deps.json', 'Romodoro.dll', 'Romodoro.runtimeconfig.json', 'SkiaSharp.dll', 'Tmds.DBus.Protocol.dll',
+    'av_libglesv2.dll', 'libHarfBuzzSharp.dll', 'libHarfBuzzSharp.pdb', 'libSkiaSharp.dll', 'libSkiaSharp.pdb'
+)
+
+$script = Get-Content -Raw -Encoding utf8 -LiteralPath (Join-Path (Join-Path $PSScriptRoot '..') 'Romodoro.iss')
 foreach ($required in @(
+    'AppId={{A28F1D55-3B05-4E3C-9F50-6D58C3C8A1D2}',
     'PrivilegesRequired=admin',
-    'ArchitecturesAllowed=',
-    'ArchitecturesInstallIn64BitMode=',
-    'Microsoft.NETCore.App',
-    'RegGetValueNames',
-    'DownloadTemporaryFile',
-    '/install /quiet /norestart',
-    'skipifsilent'
+    'ArchitecturesAllowed=x64compatible',
+    'ArchitecturesAllowed=arm64',
+    'ArchitecturesAllowed=x86compatible',
+    'AppUserModelID: "vncsmnl.Romodoro"',
+    'DestName: "Romodoro.exe"',
+    'skipifsilent',
+    'Root: HKCU; Subkey: "Software\Classes\AppUserModelId\vncsmnl.Romodoro"; Flags: dontcreatekey uninsdeletekey',
+    'Type: files; Name: "{localappdata}\Romodoro\toast-icon.png"'
 )) {
-    if ($installer.IndexOf($required, [StringComparison]::OrdinalIgnoreCase) -lt 0) {
-        throw "Installer is missing required contract text: $required"
-    }
+    Assert-True $script.Contains($required) "Installer script is missing: $required"
 }
+Assert-True ($script -notmatch '(?i)dotnet|\.NET Core') 'Installer script still refers to the .NET runtime'
 
-if ($IsccPath) {
-    if (-not (Test-Path -LiteralPath $IsccPath -PathType Leaf)) {
-        throw "Inno Setup compiler was not found: $IsccPath"
-    }
-    if (-not $PublishDir -or -not (Test-Path -LiteralPath $PublishDir -PathType Container)) {
-        throw 'PublishDir is required when compiling the installer.'
-    }
-    if (-not $OutputDir) { throw 'OutputDir is required when compiling the installer.' }
-    $PublishDir = (Resolve-Path -LiteralPath $PublishDir).Path
-    $OutputDir = [IO.Path]::GetFullPath($OutputDir)
-    New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
-    & $IsccPath "/DAppVersion=0.0.0" "/DRuntimeArchitecture=$Architecture" '/DRuntimeVersion=10.0.12' '/DRuntimeUrl=https://example.invalid/runtime.exe' '/DRuntimeSha256=0000000000000000000000000000000000000000000000000000000000000000' "/DPublishDir=$PublishDir" "/DOutputDir=$OutputDir" $scriptPath
-    if ($LASTEXITCODE -ne 0) { throw "Inno Setup compiler failed with exit code $LASTEXITCODE" }
-    $output = Join-Path $OutputDir "Romodoro-win-$Architecture-setup.exe"
-    if (-not (Test-Path -LiteralPath $output -PathType Leaf)) { throw "Expected installer was not created: $output" }
+$deleted = @([regex]::Matches($script, '(?m)^Type: files; Name: "\{app\}\\([^"]+)"') | ForEach-Object { $_.Groups[1].Value })
+$difference = @(Compare-Object ($legacy | Sort-Object) ($deleted | Sort-Object))
+Assert-True ($difference.Count -eq 0) "[InstallDelete] differs from the legacy file list: $($difference.InputObject -join ', ')"
+Assert-True (($script -split '\[InstallDelete\]')[1].Split('[Files]')[0] -notmatch '\*|filesandordirs|dirifempty') '[InstallDelete] must not use wildcards or delete folders'
+Write-Output 'PASS installer script checks'
+
+if (-not $InstallerPath) { return }
+
+Assert-True ([bool] $ExePath -and [bool] $Version) '-ExePath and -Version are required with -InstallerPath'
+$productKey = '{A28F1D55-3B05-4E3C-9F50-6D58C3C8A1D2}_is1'
+$uninstallRoot64 = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\$productKey"
+$uninstallRoot32 = "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\$productKey"
+Assert-True (-not (Test-Path $uninstallRoot64) -and -not (Test-Path $uninstallRoot32)) 'Romodoro is already installed here; run this only on a disposable machine'
+
+$folder64 = Join-Path $env:ProgramW6432 'Romodoro'
+$folder32 = Join-Path ${env:ProgramFiles(x86)} 'Romodoro'
+if ($Architecture -eq 'x86') { $folder = $folder32; $otherFolder = $folder64; $key = $uninstallRoot32 }
+else { $folder = $folder64; $otherFolder = $folder32; $key = $uninstallRoot64 }
+
+# Simula a atualização: arquivos antigos e um arquivo da pessoa já na pasta.
+New-Item -ItemType Directory -Force -Path $folder | Out-Null
+foreach ($name in $legacy) { Set-Content -LiteralPath (Join-Path $folder $name) -Value 'legacy' }
+$userFile = Join-Path $folder 'minhas-notas.txt'
+Set-Content -LiteralPath $userFile -Value 'keep'
+
+# O que o app grava para as notificações, mais um arquivo da pessoa na mesma pasta.
+$toastKey = 'HKCU:\Software\Classes\AppUserModelId\vncsmnl.Romodoro'
+$dataFolder = Join-Path $env:LOCALAPPDATA 'Romodoro'
+$toastIcon = Join-Path $dataFolder 'toast-icon.png'
+$dataFile = Join-Path $dataFolder 'preferencias-de-teste.txt'
+
+try {
+    $setup = Start-Process -FilePath (Resolve-Path -LiteralPath $InstallerPath).Path -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-' -Wait -PassThru
+    Assert-True ($setup.ExitCode -eq 0) "Setup exit code $($setup.ExitCode)"
+
+    $installed = Join-Path $folder 'Romodoro.exe'
+    Assert-True (Test-Path -LiteralPath $installed) "Not installed in $folder"
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $otherFolder 'Romodoro.exe'))) "Also installed in $otherFolder"
+    Assert-True ((Get-FileHash -LiteralPath $installed).Hash -eq (Get-FileHash -LiteralPath $ExePath).Hash) 'Installed executable differs from the built one'
+    & (Join-Path (Join-Path (Join-Path $PSScriptRoot '..') '..') 'build\Test-Binary.ps1') -Path $installed -PeArchitecture $Architecture -MaxBytes $MaxBytes
+    foreach ($name in $legacy) { Assert-True (-not (Test-Path -LiteralPath (Join-Path $folder $name))) "Legacy file was kept: $name" }
+    Assert-True (Test-Path -LiteralPath $userFile) 'A file that belongs to the person was removed'
+
+    $entry = Get-ItemProperty -Path $key
+    Assert-True ($entry.DisplayName -eq 'Romodoro') "DisplayName: $($entry.DisplayName)"
+    Assert-True ($entry.DisplayVersion -eq $Version) "DisplayVersion: $($entry.DisplayVersion)"
+    Assert-True ($entry.Publisher -eq 'vncsmnl') "Publisher: $($entry.Publisher)"
+
+    $programs = [Environment]::GetFolderPath('CommonPrograms')
+    $shortcut = (New-Object -ComObject Shell.Application).Namespace($programs).ParseName('Romodoro.lnk')
+    Assert-True ($null -ne $shortcut) "Start menu shortcut not found in $programs"
+    $aumid = $shortcut.ExtendedProperty('System.AppUserModel.ID')
+    Assert-True ($aumid -eq 'vncsmnl.Romodoro') "Shortcut AppUserModelID: '$aumid'"
+
+    # O instalador não cria estes itens; o app os grava depois, em uso.
+    Assert-True (-not (Test-Path -LiteralPath $toastKey)) 'Setup created the AppUserModelId registry key'
+    New-Item -Path $toastKey -Force | Out-Null
+    New-Item -ItemType Directory -Force -Path $dataFolder | Out-Null
+    Set-Content -LiteralPath $toastIcon -Value 'icon'
+    Set-Content -LiteralPath $dataFile -Value 'keep'
+
+    Start-Process -FilePath (Join-Path $folder 'unins000.exe') -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+    Assert-True (-not (Test-Path -LiteralPath $installed)) 'Uninstall kept the executable'
+    Assert-True (Test-Path -LiteralPath $userFile) 'Uninstall removed a file that belongs to the person'
+    Assert-True (-not (Test-Path -LiteralPath $toastKey)) 'Uninstall kept the AppUserModelId registry key'
+    Assert-True (-not (Test-Path -LiteralPath $toastIcon)) 'Uninstall kept the toast icon'
+    Assert-True (Test-Path -LiteralPath $dataFile) 'Uninstall removed data that belongs to the person'
 }
-
-Write-Output 'PASS installer contract checks'
+finally {
+    Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $dataFile -Force -ErrorAction SilentlyContinue
+}
+Write-Output "PASS $Architecture installer: install, upgrade cleanup, shortcut and uninstall"

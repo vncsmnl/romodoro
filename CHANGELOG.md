@@ -4,6 +4,28 @@ All notable changes to Romodoro are documented here. Release notes are generated
 
 ## [Unreleased]
 
+### Changed
+
+- Rewrote the application in Rust with Slint, replacing .NET and Avalonia. No runtime needs to be installed. This release is 0.5.0.
+- Windows installers are built per architecture, no longer download the .NET runtime, and remove the files left by 0.3.0 and 0.4.0.
+- Linux and macOS packages are `tar.gz` archives that keep the executable bit; macOS ships as `Romodoro.app`.
+- WinGet manifests drop the .NET dependency, add a minimum Windows version and Apps and Features entries, and include English and Brazilian Portuguese descriptions.
+
+### Added
+
+- Keyboard shortcuts for every main action.
+- The last mode and the always-on-top choice are remembered.
+- Completion sound on Linux and macOS.
+
+### Fixed
+
+- "Skip" now advances the Pomodoro stage and does not count a skipped focus as completed.
+- The Pomodoro keeps running and notifying on every tab and in pill mode.
+- After the computer sleeps, only the expired stage completes and the next one waits, paused.
+- Notifications on Windows no longer use `msg`, and an in-app banner appears when a notification fails.
+- The progress ring stays visible at 100%, the countdown only shows `00:00` when it has finished, and the stopwatch no longer wraps after 24 hours.
+- The window size survives switching tabs and using pill mode.
+
 ## [0.4.0] - 2026-09-26
 
 ### Added

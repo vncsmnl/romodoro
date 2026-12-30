@@ -1,0 +1,160 @@
+import { Theme, Motion, Ui } from "theme.slint";
+import { Icon } from "icons.slint";
+
+// Base de todo alvo clicável: mouse, teclado, foco visível e acessibilidade.
+export component Press inherits Rectangle {
+    in property <string> label;
+    in property <bool> enabled: true;
+    in property <length> focus-radius: 12px;
+    out property <bool> hovered: touch.has-hover && self.enabled;
+    out property <bool> pressed: touch.pressed && self.enabled;
+    out property <bool> focused: keys.has-focus;
+    // parâmetro: true quando veio do teclado ou da acessibilidade
+    callback activate(bool);
+
+    accessible-role: button;
+    accessible-label: self.label;
+    accessible-enabled: self.enabled;
+    accessible-action-default => { if (self.enabled) { self.activate(true); } }
+
+    touch := TouchArea {
+        clicked => {
+            if (root.enabled) {
+                Ui.refocus += 1;
+                root.activate(false);
+            }
+        }
+    }
+
+    keys := FocusScope {
+        width: 0px;
+        height: 0px;
+        enabled: root.enabled;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if ((event.text == Key.Return || event.text == " ") && !event.modifiers.control) {
+                if (!event.repeat) {
+                    root.activate(true);
+                }
+                return accept;
+            }
+            reject
+        }
+    }
+
+    @children
+
+    if root.focused: Rectangle {
+        border-width: 2px;
+        border-color: Theme.text;
+        border-radius: root.focus-radius;
+    }
+}
+
+export component IconButton inherits Press {
+    in property <string> icon;
+    in property <bool> active;
+    in property <bool> danger;
+    width: 40px;
+    height: 40px;
+    focus-radius: 12px;
+
+    Rectangle {
+        property <length> inset: root.pressed ? 4px : 2px;
+        x: self.inset;
+        y: self.inset;
+        width: parent.width - 2 * self.inset;
+        height: parent.height - 2 * self.inset;
+        border-radius: 10px;
+        background: root.danger && root.hovered ? Theme.danger
+            : root.active ? Theme.accent-tint
+            : root.pressed ? Theme.hover
+            : root.hovered ? Theme.raised
+            : transparent;
+        animate inset { duration: Motion.press; }
+        animate background { duration: Motion.hover; }
+    }
+
+    Icon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 18px;
+        d: root.icon;
+        color: !root.enabled ? Theme.disabled
+            : root.active ? Theme.accent
+            : root.hovered ? Theme.text
+            : Theme.muted;
+    }
+}
+
+export component RoundButton inherits Press {
+    in property <string> icon;
+    in property <bool> primary;
+    in property <bool> solid;
+    width: self.primary ? 72px : 52px;
+    height: self.width;
+    focus-radius: self.width / 2;
+
+    face := Rectangle {
+        property <length> inset: root.pressed ? (root.primary ? 5px : 4px) : root.hovered ? 0px : 1px;
+        // o botão focado fica dentro do anel de foco
+        property <length> pad: self.inset + (root.focused ? 4px : 0px);
+        x: self.pad;
+        y: self.pad;
+        width: parent.width - 2 * self.pad;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: root.primary
+            ? (!root.enabled ? Theme.raised : root.pressed ? Theme.accent-pressed : root.hovered ? Theme.accent-hover : Theme.accent)
+            : (root.pressed ? Theme.hover : root.hovered ? Theme.raised : Theme.surface);
+        border-width: root.primary ? 0px : 1px;
+        border-color: root.hovered ? Theme.disabled : Theme.border;
+        // antecipação ao pressionar, mola ao soltar
+        animate inset {
+            duration: root.pressed ? Motion.press : Motion.release;
+            easing: root.pressed ? Motion.out : Motion.bounce-strong;
+        }
+        animate background, border-color { duration: Motion.hover; }
+    }
+
+    Icon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: root.primary ? 28px : 22px;
+        thickness: root.primary ? 2px : 1.7px;
+        d: root.icon;
+        solid: root.solid;
+        color: !root.enabled ? Theme.disabled : root.primary ? Theme.background : Theme.text;
+    }
+}
+
+// Entrada escalonada: sobe e aparece. `shown` passa a true logo depois de criado.
+export component Enter inherits Rectangle {
+    in property <int> index;
+    property <bool> shown;
+
+    init => {
+        if (Ui.instant) {
+            self.shown = true;
+        }
+    }
+
+    Timer {
+        interval: 16ms;
+        running: !root.shown;
+        triggered => { root.shown = true; }
+    }
+
+    Rectangle {
+        y: root.shown ? 0px : 10px;
+        width: parent.width;
+        height: parent.height;
+        opacity: root.shown ? 1 : 0;
+        animate y, opacity {
+            duration: Ui.instant ? 0ms : Motion.enter;
+            delay: Ui.instant ? 0ms : root.index * Motion.stagger;
+            easing: Motion.out;
+        }
+        @children
+    }
+}

@@ -1,27 +1,45 @@
-# Release process
+# Release
 
-The release workflow publishes desktop packages when a semantic version tag is pushed.
+## Publicar
 
-1. Add the user-facing changes under `## [Unreleased]` in `CHANGELOG.md`.
-2. Move those entries to a dated heading such as `## [0.1.0] - 2026-09-18`.
-3. Commit the changelog and push the commit.
-4. Create and push the tag:
+1. Confira a versão em `Cargo.toml` (e o `Cargo.lock` atualizado).
+2. No `CHANGELOG.md`, mova o conteúdo de `## [Unreleased]` para `## [x.y.z] - AAAA-MM-DD`.
+3. Faça o commit e envie.
+4. Crie e envie a tag:
 
    ```bash
-   git tag v0.1.0
-   git push origin v0.1.0
+   git tag vx.y.z
+   git push origin vx.y.z
    ```
 
-The tag must match `vMAJOR.MINOR.PATCH`. GitHub Actions builds framework-dependent Inno Setup installers for Windows and self-contained single-file ZIP packages for Unix platforms:
+A execução falha antes de compilar se a tag for diferente da versão do `Cargo.toml` ou se faltar a seção no `CHANGELOG.md`.
 
-- Windows: x86, x64, and arm64. The installer checks for the matching .NET 10 runtime and downloads it from Microsoft when it is missing.
-- Linux: x64 and arm64 (the .NET desktop apphost does not provide a supported `linux-x86` runtime).
-- macOS: x64 and arm64 (32-bit macOS is not supported by current macOS releases).
+## Ensaiar
 
-Each package is accompanied by a SHA-256 checksum. Windows releases also include a generated WinGet manifest bundle. To install from the public WinGet source after its manifest PR is accepted, run:
+Em Actions, execute o workflow **Release** manualmente (`workflow_dispatch`). Ele faz tudo, menos publicar, e aceita as notas ainda em `[Unreleased]`. Os pacotes ficam como artefatos da execução.
+
+## O que é gerado
+
+| Pacote | Executor |
+|---|---|
+| Instalador Windows x64 e x86 | `windows-2025` |
+| Instalador Windows arm64 | `windows-11-arm` |
+| `tar.gz` Linux x64 e arm64 | `ubuntu-22.04`, `ubuntu-22.04-arm` |
+| `tar.gz` macOS x64 e arm64 | `macos-15-intel`, `macos-15` |
+| Manifestos WinGet (`.zip`) | `windows-2025` |
+
+Cada pacote tem um `.sha256`. A execução falha se o executável passar de 10 MB, se o instalador não instalar, atualizar e desinstalar como esperado, ou se um pacote Unix perder o bit de execução.
+
+## WinGet
+
+O release anexa os manifestos. A publicação no catálogo público é um pull request separado em `microsoft/winget-pkgs`. Depois de aceito:
 
 ```powershell
 winget install --id vncsmnl.Romodoro -e
 ```
 
-The release body is extracted from the matching `CHANGELOG.md` version heading; the release job fails when that heading is missing. Public WinGet submission remains a separate pull request to `microsoft/winget-pkgs` using the attached manifest bundle.
+## Pendências
+
+- **Licença:** o manifesto declara `Proprietary` porque o projeto ainda não tem licença. A escolha é do dono do repositório.
+- **Ubuntu 22.04:** o GitHub interrompe temporariamente esses executores em 23/03, 30/03, 06/04 e 13/04/2027 e os remove em 17/04/2027 ([aviso](https://github.com/actions/runner-images/issues/14254)). Antes disso, compile o Linux em um contêiner 22.04 ou passe para o 24.04, o que aumenta a glibc mínima para 2.39.
+- **Assinatura:** o instalador do Windows não é assinado e o app do macOS tem apenas assinatura ad hoc.

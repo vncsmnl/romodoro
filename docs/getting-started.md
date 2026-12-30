@@ -1,51 +1,36 @@
 # Começar a usar
 
-## Pré-requisitos
+## Instalar
 
-Instale o .NET SDK 10.0 ou posterior. O projeto declara `net10.0` nos projetos da aplicação e dos testes.
+Baixe o pacote do seu sistema e siga o [README](../README.md#baixar).
 
-Confirme a instalação:
+## Primeiro uso
 
-```bash
-dotnet --version
-```
+1. Abra o Romodoro. Na primeira vez ele mostra o Relógio; depois, o último modo usado.
+2. Vá para o Pomodoro (`Ctrl+3`).
+3. Pressione `Espaço` para iniciar o foco de 25 minutos.
+4. Pressione `Ctrl+T` para manter a janela sempre no topo, ou `Ctrl+M` para reduzi-la à pílula.
 
-O ambiente usado para verificar esta página retorna `10.0.401`.
+## Rodar a partir do código
 
-## Restaurar dependências
-
-Na raiz do repositório:
-
-```bash
-dotnet restore Romodoro.sln
-```
-
-As versões centrais ficam em `Directory.Packages.props`.
-
-## Executar o aplicativo
+É preciso o Rust 1.95 ou posterior. No Linux, instale também as [dependências de sistema](../README.md#compilar).
 
 ```bash
-dotnet run --project src/Romodoro/Romodoro.csproj
+cargo run
 ```
 
-O aplicativo abre no modo Relógio. Use as abas para alternar para Cronômetro ou Pomodoro.
+## Verificar antes de enviar
 
-## Executar testes
+Os mesmos passos do CI:
 
 ```bash
-dotnet test Romodoro.sln -c Release
+cargo fmt --all --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
 ```
 
-Os testes cobrem relógio, cronômetro, voltas, transições Pomodoro e fallback de notificações.
+Os testes de empacotamento e release usam o PowerShell 7:
 
-## Verificar qualidade
-
-Os comandos do CI podem ser executados localmente:
-
-```bash
-dotnet format whitespace Romodoro.sln --verify-no-changes
-dotnet build Romodoro.sln -c Release
-dotnet test Romodoro.sln -c Release --no-build
+```powershell
+./build/Invoke-Tests.ps1
 ```
-
-_Verified against `main`@`b529247` on 2026-09-18._

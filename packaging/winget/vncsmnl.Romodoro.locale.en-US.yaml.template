@@ -1,13 +1,19 @@
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.12.0.schema.json
 PackageIdentifier: vncsmnl.Romodoro
 PackageVersion: {{VERSION}}
 PackageLocale: en-US
 Publisher: vncsmnl
-PackageName: Romodoro
-License: Proprietary
-ShortDescription: Relógio, cronômetro e temporizador Pomodoro para desktop.
-PackageUrl: https://github.com/vncsmnl/romodoro
 PublisherUrl: https://github.com/vncsmnl
+PackageName: Romodoro
+PackageUrl: https://github.com/vncsmnl/romodoro
+License: Proprietary
+ShortDescription: Clock, stopwatch and Pomodoro timer in a compact desktop window.
+Description: Clock, stopwatch and Pomodoro timer in a small window that can stay on top of other applications. The interface is in Brazilian Portuguese.
+Tags:
+- clock
+- pomodoro
+- stopwatch
+- timer
 ReleaseNotesUrl: https://github.com/vncsmnl/romodoro/releases/tag/v{{VERSION}}
 ManifestType: defaultLocale
-ManifestVersion: 1.10.0
+ManifestVersion: 1.12.0
