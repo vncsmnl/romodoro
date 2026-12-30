@@ -2,7 +2,7 @@
 
 ## Instalar
 
-Baixe o pacote do seu sistema e siga o [README](../README.md#baixar).
+Baixe o pacote do seu sistema e siga o [README](../README.md#download).
 
 ## Primeiro uso
 
@@ -13,7 +13,7 @@ Baixe o pacote do seu sistema e siga o [README](../README.md#baixar).
 
 ## Rodar a partir do código
 
-É preciso o Rust 1.95 ou posterior. No Linux, instale também as [dependências de sistema](../README.md#compilar).
+É preciso o Rust 1.95 ou posterior. No Linux, instale também as [dependências de sistema](../README.md#build).
 
 ```bash
 cargo run
