@@ -54,7 +54,11 @@ bash installer/tests/verify-linux-packages.sh dist x64 x.y.z
 
 The release validates the manifests with `winget validate`, and installs winget from the `Microsoft.WinGet.Client` module if the runner does not have it. Without validation the run fails, also in the manual rehearsal.
 
-The release attaches the manifests. Publishing to the public catalog is a separate pull request in `microsoft/winget-pkgs`. Once it is accepted:
+The release attaches the manifests. Each version enters the public catalog through a pull request in `microsoft/winget-pkgs`, which a moderator has to approve. The **WinGet** workflow opens it after every release, and checks once a day whether the latest release is missing. It does nothing until the first version, submitted by hand, is in the catalog, and it does not open a second pull request for a version whose first one was closed.
+
+It needs a secret named `WINGET_TOKEN`: a classic GitHub token with only the `public_repo` scope, because fine-grained tokens cannot open pull requests in repositories of other owners. When it expires, the workflow fails; create another one and replace the secret. GitHub also turns off the daily check after 60 days without activity in the repository; it still runs after each release.
+
+Once the version is in the catalog:
 
 ```powershell
 winget install --id vncsmnl.Romodoro -e

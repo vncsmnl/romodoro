@@ -1,0 +1,39 @@
+name: WinGet
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  # Daily: also picks up the latest release once Microsoft accepts the first version.
+  schedule:
+    - cron: "23 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: winget
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    name: Update the catalog
+    # A manual run of Release publishes nothing.
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Open the pull request if the latest release is missing
+        env:
+          # The job's own token cannot write to the winget-pkgs fork. See docs/release.md.
+          GH_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::The WINGET_TOKEN secret is missing; the WinGet catalog is not updated."
+            exit 0
+          fi
+          bash build/submit-winget.sh

@@ -16,4 +16,4 @@ pages:
   - path: release.md
     mode: how-to
     adopted: true
-    documents: [docs/release.md, .github/workflows/release.yml, build/**, installer/**, packaging/**, CHANGELOG.md, LICENSE]
+    documents: [docs/release.md, .github/workflows/release.yml, .github/workflows/winget.yml, build/**, installer/**, packaging/**, CHANGELOG.md, LICENSE]
