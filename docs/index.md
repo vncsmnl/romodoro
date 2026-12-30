@@ -1,10 +1,10 @@
 # Romodoro
 
-Romodoro é um relógio, cronômetro e Pomodoro em uma janela flutuante, escrito em Rust com Slint.
+Romodoro is a clock, stopwatch and Pomodoro timer in a floating window, written in Rust with Slint.
 
-- [Começar a usar](getting-started.md)
-- [Guia de uso e atalhos](how-to/use-timers.md)
-- [Arquitetura](architecture.md)
+- [Getting started](getting-started.md)
+- [User guide and shortcuts](how-to/use-timers.md)
+- [Architecture](architecture.md)
 - [Release](release.md)
 
-O projeto não usa gerador de site: estas páginas são Markdown versionado em `docs/`.
+The project does not use a site generator: these pages are Markdown versioned in `docs/`.

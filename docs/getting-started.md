@@ -1,27 +1,27 @@
-# Começar a usar
+# Getting started
 
-## Instalar
+## Install
 
-Baixe o pacote do seu sistema e siga o [README](../README.md#download).
+Download the package for your system and follow the [README](../README.md#download).
 
-## Primeiro uso
+## First use
 
-1. Abra o Romodoro. Na primeira vez ele mostra o Relógio; depois, o último modo usado.
-2. Vá para o Pomodoro (`3` ou `Ctrl+3`).
-3. Pressione `Espaço` para iniciar o foco de 25 minutos.
-4. Pressione `Ctrl+T` para manter a janela sempre no topo (sem efeito no Wayland), ou `Ctrl+M` para reduzi-la à pílula.
+1. Open Romodoro. The first time, it shows the clock; after that, the last mode you used.
+2. Go to the Pomodoro (`3` or `Ctrl+3`).
+3. Press `Space` to start the 25-minute focus.
+4. Press `Ctrl+T` to keep the window always on top (no effect on Wayland), or `Ctrl+M` to shrink it to the pill.
 
-## Rodar a partir do código
+## Run from source
 
-É preciso o Rust 1.95 ou posterior. No Linux, instale também as [dependências de sistema](../README.md#build).
+You need Rust 1.95 or later. On Linux, also install the [system dependencies](../README.md#build).
 
 ```bash
 cargo run
 ```
 
-## Verificar antes de enviar
+## Check before you push
 
-Os mesmos passos do CI:
+The same steps as the CI:
 
 ```bash
 cargo fmt --all --check
@@ -29,7 +29,7 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 ```
 
-Os testes de empacotamento e release usam o PowerShell 7:
+The packaging and release tests use PowerShell 7:
 
 ```powershell
 ./build/Invoke-Tests.ps1
