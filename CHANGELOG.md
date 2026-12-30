@@ -2,7 +2,7 @@
 
 All notable changes to Romodoro are documented here. Release notes are generated from the version heading that matches the Git tag.
 
-## [0.5.0] - 2026-12-30
+## [1.0.0] - 2026-12-30
 
 ### Changed
 
