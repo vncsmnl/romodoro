@@ -2,7 +2,7 @@
 
 <!-- wikikit:front-door:start -->
 
-Relógio, cronômetro e Pomodoro em uma janela compacta, que pode ficar sempre no topo. Escrito em Rust com Slint, para Windows, Linux e macOS. Interface em português do Brasil.
+Relógio, cronômetro e Pomodoro em uma janela compacta, que pode ficar sempre no topo (exceto no Wayland). Escrito em Rust com Slint, para Windows, Linux e macOS. Interface em português do Brasil.
 
 ## Baixar
 
@@ -40,11 +40,11 @@ Em Debian e Ubuntu, o app usa `libfontconfig1` e `libxkbcommon0` (no X11, també
 |---|---|
 | `Espaço` | Iniciar ou pausar |
 | `R` | Reiniciar |
-| `L` | Registrar volta |
+| `L` | Registrar volta (com o cronômetro em andamento) |
 | `S` | Pular etapa |
 | `1`, `2`, `3` ou `Ctrl+1`, `Ctrl+2`, `Ctrl+3` | Relógio, Cronômetro, Pomodoro |
 | `Ctrl+M` | Modo pílula |
-| `Ctrl+T` | Sempre no topo |
+| `Ctrl+T` | Sempre no topo (sem efeito no Wayland) |
 | `Esc` | Fechar o aviso ou sair da pílula |
 
 No macOS, `Command` substitui `Ctrl`. O [guia de uso](docs/how-to/use-timers.md) detalha cada modo.
@@ -70,7 +70,13 @@ Leia a [documentação](docs/index.md) para a arquitetura e o processo de releas
 
 ## Tamanho e memória
 
-Executável: <!-- medir -->. Memória em uso: <!-- medir -->.
+Medido no Windows 11 x64, com a janela aberta:
+
+| | Versão Rust | Versão .NET (artefato local de 19/09/2026) |
+|---|---|---|
+| Executável | cerca de 8,7 MB | precisa do runtime .NET à parte |
+| Memória em uso | cerca de 25 MB | 150 MB |
+| Memória privada | cerca de 5 MB | 131 MB |
 
 ## Licença
 

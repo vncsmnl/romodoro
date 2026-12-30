@@ -2,13 +2,43 @@
 //! `cfg!` em vez de `#[cfg]`: os dois ramos passam pelo compilador em qualquer alvo.
 
 use std::process::Command;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::thread;
 
-use super::process::{TIMEOUT, run};
+use super::process::{TIMEOUT, output, run};
 
-/// Sempre `false`: no macOS a consulta exige Objective-C e no Linux depende do ambiente gráfico.
-/// A alternativa nos dois seria abrir um processo, o que bloquearia a interface.
+static REDUCED_MOTION: AtomicBool = AtomicBool::new(false);
+
+/// Consulta a preferência de movimento uma vez, em segundo plano. Falha = `false`.
+pub fn init() {
+    let _ = thread::Builder::new().spawn(|| {
+        let macos = cfg!(target_os = "macos");
+        let reduced = output(motion_query(macos), TIMEOUT)
+            .is_some_and(|answer| asks_for_less_motion(&answer, macos));
+        REDUCED_MOTION.store(reduced, Ordering::Relaxed);
+    });
+}
+
 pub fn reduced_motion() -> bool {
-    false
+    REDUCED_MOTION.load(Ordering::Relaxed)
+}
+
+fn motion_query(macos: bool) -> Command {
+    if macos {
+        command(
+            "defaults",
+            &["read", "com.apple.universalaccess", "reduceMotion"],
+        )
+    } else {
+        command(
+            "gsettings",
+            &["get", "org.gnome.desktop.interface", "enable-animations"],
+        )
+    }
+}
+
+fn asks_for_less_motion(answer: &str, macos: bool) -> bool {
+    answer.trim() == if macos { "1" } else { "false" }
 }
 
 pub fn notify(message: &str) -> bool {
@@ -58,6 +88,15 @@ fn command(program: &str, args: &[&str]) -> Command {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn motion_answers() {
+        assert!(asks_for_less_motion("1\n", true));
+        assert!(!asks_for_less_motion("0\n", true));
+        assert!(asks_for_less_motion("false\n", false));
+        assert!(!asks_for_less_motion("true\n", false));
+        assert!(!asks_for_less_motion("", false));
+    }
 
     #[test]
     fn text_is_passed_as_a_single_argument() {

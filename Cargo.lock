@@ -3553,6 +3553,7 @@ dependencies = [
 name = "romodoro"
 version = "0.5.0"
 dependencies = [
+ "libc",
  "slint",
  "slint-build",
  "time",

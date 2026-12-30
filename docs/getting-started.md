@@ -9,7 +9,7 @@ Baixe o pacote do seu sistema e siga o [README](../README.md#baixar).
 1. Abra o Romodoro. Na primeira vez ele mostra o Relógio; depois, o último modo usado.
 2. Vá para o Pomodoro (`3` ou `Ctrl+3`).
 3. Pressione `Espaço` para iniciar o foco de 25 minutos.
-4. Pressione `Ctrl+T` para manter a janela sempre no topo, ou `Ctrl+M` para reduzi-la à pílula.
+4. Pressione `Ctrl+T` para manter a janela sempre no topo (sem efeito no Wayland), ou `Ctrl+M` para reduzi-la à pílula.
 
 ## Rodar a partir do código
 

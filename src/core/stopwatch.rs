@@ -44,12 +44,12 @@ impl Stopwatch {
         *self = Self::default();
     }
 
-    /// `None` quando o cronômetro ainda está zerado e parado.
+    /// Só há volta com o cronômetro em andamento; parado, `None`.
     pub fn lap(&mut self, now: Duration) -> Option<LapRecord> {
-        let total = self.elapsed(now);
-        if !self.is_running() && total.is_zero() {
+        if !self.is_running() {
             return None;
         }
+        let total = self.elapsed(now);
         let previous = self.laps.last().map_or(Duration::ZERO, |lap| lap.total);
         let lap = LapRecord {
             number: self.laps.len() + 1,

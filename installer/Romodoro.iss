@@ -32,6 +32,9 @@ ArchitecturesAllowed=arm64
 ArchitecturesInstallIn64BitMode=arm64
 #elif Architecture == "x86"
 ArchitecturesAllowed=x86compatible
+; Até a 0.4.0 o pacote x86 instalava em modo 64 bits no Windows de 64 bits. Mantido para
+; atualizar sobre a mesma pasta e chave; em 32 bits ficariam duas instalações.
+ArchitecturesInstallIn64BitMode=x64compatible arm64
 #else
   #error Arquitetura desconhecida
 #endif

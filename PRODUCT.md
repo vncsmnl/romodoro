@@ -29,7 +29,8 @@ O aplicativo funciona como uma janela desktop flutuante. O usuário alterna entr
 - Pomodoro com ciclos de 25 minutos de foco, 5 minutos de pausa curta e 15 minutos de pausa longa após quatro focos concluídos.
 - Troca automática da etapa; pular uma etapa não conta como foco concluído.
 - Notificação do sistema e som ao término de cada etapa, com aviso dentro do app quando a notificação falhar.
-- Modo pílula e alternância de janela sempre no topo.
+- Modo pílula e alternância de janela sempre no topo (sem efeito no Wayland, que não permite ao app pedir isso).
+- Após suspensão do computador, conclui só a etapa vencida e deixa a próxima pausada, nos três sistemas.
 - Último modo e sempre no topo preservados entre execuções.
 - Executável pequeno (até 10 MB) e sem runtime para instalar.
 - Parado, o app redesenha no máximo uma vez por segundo.
@@ -58,4 +59,4 @@ A versão anterior, em Avalonia (até a 0.4.0), está no histórico do Git.
 
 ## Accessibility & Inclusion
 
-Os controles devem ser acessíveis por teclado, possuir nomes acessíveis e foco visível, manter contraste compatível com a linguagem visual aprovada e respeitar a preferência de reduzir movimento do sistema.
+Os controles devem ser acessíveis por teclado, possuir nomes acessíveis e foco visível, manter contraste compatível com a linguagem visual aprovada e respeitar a preferência de reduzir movimento do Windows, do macOS e do GNOME no Linux.

@@ -12,6 +12,10 @@ slint = { version = "1.19.1", default-features = false, features = ["std", "comp
 # Só hora e data locais: chama o sistema (libc/Win32), sem base de fusos embutida como a do jiff.
 time = { version = "0.3", default-features = false, features = ["std", "local-offset"] }
 
+[target.'cfg(unix)'.dependencies]
+# `clock_gettime`: o `Instant` não conta a suspensão. Já vem com o `time` e o backend do Slint.
+libc = "0.2"
+
 [target.'cfg(windows)'.dependencies]
 # Toast (WinRT), som, AUMID e preferência de movimento. A mesma versão já vem com o backend do Slint.
 windows = { version = "0.62", features = ["Data_Xml_Dom", "Foundation", "UI_Notifications", "Win32_Media_Audio", "Win32_System_Registry", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }

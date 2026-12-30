@@ -47,6 +47,11 @@ component LapRow inherits Rectangle {
     in property <int> index;
     property <bool> shown;
     height: 32px;
+    init => {
+        if (App.reduced-motion) {
+            self.shown = true;
+        }
+    }
 
     accessible-role: text;
     accessible-label: "Volta " + self.lap.number + ", total " + self.lap.total + ", diferença " + self.lap.delta;
@@ -158,7 +163,7 @@ export component StopwatchScreen inherits Rectangle {
             y: 10px;
             icon: Icons.reset;
             label: "Reiniciar cronômetro";
-            enabled: App.stopwatch-running || App.stopwatch-state != "Pronto";
+            enabled: App.can-reset;
             activate => { App.reset(); }
         }
         RoundButton {
@@ -296,7 +301,7 @@ export component PomodoroScreen inherits Rectangle {
             y: 10px;
             icon: Icons.reset;
             label: "Reiniciar etapa";
-            enabled: App.pomodoro-running || App.progress < 1;
+            enabled: App.can-reset;
             activate => { App.reset(); }
         }
         RoundButton {

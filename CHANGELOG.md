@@ -8,12 +8,18 @@ All notable changes to Romodoro are documented here. Release notes are generated
 
 - Rewrote the application in Rust with Slint, replacing .NET and Avalonia. No runtime needs to be installed. This release is 0.5.0.
 - Windows installers are built per architecture, no longer download the .NET runtime, and remove the files left by 0.3.0 and 0.4.0.
-- Linux and macOS packages are `tar.gz` archives that keep the executable bit; macOS ships as `Romodoro.app`.
+- Linux and macOS packages are `tar.gz` archives that keep the executable bit; macOS ships as `Romodoro.app`, and its download is renamed from `Romodoro-osx-*.zip` to `Romodoro-macos-*.tar.gz` (Linux changes from `.zip` to `.tar.gz`).
 - WinGet manifests drop the .NET dependency, add a minimum Windows version and Apps and Features entries, and include English and Brazilian Portuguese descriptions.
+- All three modes share one window size (320×420, minimum 300×400); Pomodoro no longer opens a taller window.
+- "Always on top" moved from the footer checkbox to a pin button in the header. It has no effect on Wayland.
+- Laps are recorded only while the stopwatch is running, and are listed newest first with their number and difference.
+- The app opens in the last used mode instead of always opening on the clock.
 
 ### Added
 
-- Keyboard shortcuts for every main action.
+- Keyboard shortcuts for every main action, including `1`, `2` and `3`, with or without `Ctrl`, to switch modes.
+- Pill and pin buttons in the header.
+- Reduced-motion system setting is honored on Windows, macOS and GNOME.
 - The last mode and the always-on-top choice are remembered.
 - Completion sound on Linux and macOS.
 
@@ -21,7 +27,7 @@ All notable changes to Romodoro are documented here. Release notes are generated
 
 - "Skip" now advances the Pomodoro stage and does not count a skipped focus as completed.
 - The Pomodoro keeps running and notifying on every tab and in pill mode.
-- After the computer sleeps, only the expired stage completes and the next one waits, paused.
+- After the computer sleeps, only the expired stage completes and the next one waits, paused, on Windows, Linux and macOS.
 - Notifications on Windows no longer use `msg`, and an in-app banner appears when a notification fails.
 - The progress ring stays visible at 100%, the countdown only shows `00:00` when it has finished, and the stopwatch no longer wraps after 24 hours.
 - The window size survives switching tabs and using pill mode.

@@ -1,8 +1,12 @@
 //! Integração com o sistema operacional. Nenhuma função aqui bloqueia a interface.
 
+use std::sync::mpsc;
 use std::thread;
 
 use crate::core::Stage;
+
+mod clock;
+pub use clock::monotonic;
 
 #[cfg(windows)]
 mod windows;
@@ -21,11 +25,11 @@ use self::windows as system;
 
 /// Prepara a identidade do app no sistema (AUMID no Windows). Chamar uma vez, antes da janela.
 pub fn init() {
-    #[cfg(windows)]
-    windows::init();
+    system::init();
 }
 
 /// Se o sistema pede menos movimento. Rápida: pode ser chamada a cada animação.
+/// No macOS e no Linux, `false` até a consulta iniciada por [`init`] terminar.
 pub fn reduced_motion() -> bool {
     system::reduced_motion()
 }
@@ -60,7 +64,8 @@ fn message(completed: Stage, next: Stage) -> String {
 }
 
 /// Som e notificação em threads separadas: um processo travado não atrasa o outro.
-/// `thread::spawn` entraria em pânico se o sistema recusasse a thread; aqui o aviso só se perde.
+/// `thread::spawn` entraria em pânico se o sistema recusasse a thread; aqui o som se perde
+/// e o aviso cai direto em `on_failure`.
 fn dispatch(
     message: String,
     notify: impl FnOnce(&str) -> bool + Send + 'static,
@@ -68,16 +73,38 @@ fn dispatch(
     on_failure: impl FnOnce(String) + Send + 'static,
 ) {
     let _ = thread::Builder::new().spawn(sound);
-    let _ = thread::Builder::new().spawn(move || {
+    let job = (message, on_failure);
+    let refused = spawn_with(thread::Builder::new(), job, move |(message, on_failure)| {
         if !notify(&message) {
             on_failure(message);
         }
     });
+    if let Some((message, on_failure)) = refused {
+        on_failure(message);
+    }
+}
+
+/// Entrega `value` a `work` numa thread nova. Se o sistema não a criar, devolve
+/// o valor (um `spawn` comum o descartaria junto com o fechamento).
+fn spawn_with<T: Send + 'static>(
+    builder: thread::Builder,
+    value: T,
+    work: impl FnOnce(T) + Send + 'static,
+) -> Option<T> {
+    let (send, receive) = mpsc::channel();
+    match builder.spawn(move || {
+        if let Ok(value) = receive.recv() {
+            work(value);
+        }
+    }) {
+        Ok(_) => send.send(value).err().map(|refused| refused.0),
+        Err(_) => Some(value),
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use std::sync::mpsc::{self, RecvTimeoutError};
+    use std::sync::mpsc::RecvTimeoutError;
     use std::time::Duration;
 
     use super::*;
@@ -143,6 +170,13 @@ mod tests {
     #[test]
     fn failure_is_reported_once() {
         assert_eq!(run_dispatch(false), ["aviso"]);
+    }
+
+    #[test]
+    fn value_comes_back_when_the_thread_cannot_be_created() {
+        let impossible = thread::Builder::new().stack_size(usize::MAX / 2);
+        let refused = spawn_with(impossible, "aviso", |_| panic!("não deveria rodar"));
+        assert_eq!(refused, Some("aviso"));
     }
 
     #[test]

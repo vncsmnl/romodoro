@@ -1,9 +1,9 @@
 //! Casca Slint: liga o [`Controller`] ao global `App` e executa os efeitos.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
 use time::OffsetDateTime;
@@ -22,7 +22,8 @@ struct Shell {
     shown: RefCell<Option<View>>,
     laps: Rc<VecModel<crate::Lap>>,
     morph_timer: Timer,
-    started: Instant,
+    /// Último valor escrito em `App.reduced-motion`.
+    reduced_motion: Cell<Option<bool>>,
     prefs_path: Option<PathBuf>,
 }
 
@@ -41,7 +42,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
         shown: RefCell::new(None),
         laps: Rc::default(),
         morph_timer: Timer::default(),
-        started: Instant::now(),
+        reduced_motion: Cell::new(None),
         prefs_path,
     });
     window
@@ -99,7 +100,7 @@ impl Shell {
 
     fn dispatch(self: &Rc<Self>, command: impl FnOnce(&mut Controller, Duration) -> Vec<Effect>) {
         // O empréstimo termina aqui: propriedades e efeitos podem reentrar.
-        let effects = command(&mut self.controller.borrow_mut(), self.started.elapsed());
+        let effects = command(&mut self.controller.borrow_mut(), platform::monotonic());
         self.sync();
         for effect in effects {
             self.run_effect(effect);
@@ -173,9 +174,15 @@ impl Shell {
             return;
         };
         let wall = OffsetDateTime::now_local().unwrap_or_else(|_| OffsetDateTime::now_utc());
-        let view = self.controller.borrow().view(self.started.elapsed(), wall);
+        let view = self.controller.borrow().view(platform::monotonic(), wall);
         let old = self.shown.replace(Some(view.clone()));
         let app = window.global::<crate::App>();
+        // Antes das demais: a interface zera as durações com ela. No macOS e no
+        // Linux o valor só chega depois que a consulta em segundo plano termina.
+        let reduced = platform::reduced_motion();
+        if self.reduced_motion.replace(Some(reduced)) != Some(reduced) {
+            app.set_reduced_motion(reduced);
+        }
         macro_rules! set {
             ($field:ident, $setter:ident, $value:expr) => {
                 if old.as_ref().is_none_or(|o| o.$field != view.$field) {
@@ -220,6 +227,7 @@ impl Shell {
         );
         set!(cycle_done, set_cycle_done, view.cycle_done);
         set!(completions, set_completions, view.completions);
+        set!(can_reset, set_can_reset, view.can_reset);
     }
 }
 

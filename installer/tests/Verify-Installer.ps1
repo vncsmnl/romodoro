@@ -1,13 +1,15 @@
 # Sem parâmetros: confere o roteiro do Inno Setup (roda em qualquer máquina).
 # Com -InstallerPath: instala o instalador real, confere o resultado e desinstala.
-# Essa parte exige administrador e uma máquina sem Romodoro (executor de CI).
+# Essa parte exige administrador e uma máquina descartável (CI=true ou -DisposableMachine)
+# sem nenhum vestígio do Romodoro.
 [CmdletBinding()]
 param(
     [string] $InstallerPath,
     [string] $ExePath,
     [string] $Version,
     [ValidateSet('x86', 'x64', 'arm64')][string] $Architecture = 'x64',
-    [long] $MaxBytes = 10MB
+    [long] $MaxBytes = 10MB,
+    [switch] $DisposableMachine
 )
 
 $ErrorActionPreference = 'Stop'
@@ -43,6 +45,8 @@ foreach ($required in @(
 )) {
     Assert-True $script.Contains($required) "Installer script is missing: $required"
 }
+$x86 = [regex]::Match($script, '(?s)#elif Architecture == "x86"(.*?)#else').Groups[1].Value
+Assert-True ($x86 -match '(?m)^ArchitecturesInstallIn64BitMode=x64compatible arm64\r?$') 'The x86 package must keep the 64-bit install mode used up to 0.4.0'
 Assert-True ($script -notmatch '(?i)dotnet|\.NET Core') 'Installer script still refers to the .NET runtime'
 
 $deleted = @([regex]::Matches($script, '(?m)^Type: files; Name: "\{app\}\\([^"]+)"') | ForEach-Object { $_.Groups[1].Value })
@@ -53,47 +57,61 @@ Write-Output 'PASS installer script checks'
 
 if (-not $InstallerPath) { return }
 
+Assert-True ($env:CI -eq 'true' -or $DisposableMachine) 'Installing requires a disposable machine: set CI=true or pass -DisposableMachine'
 Assert-True ([bool] $ExePath -and [bool] $Version) '-ExePath and -Version are required with -InstallerPath'
 $productKey = '{A28F1D55-3B05-4E3C-9F50-6D58C3C8A1D2}_is1'
-$uninstallRoot64 = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\$productKey"
-$uninstallRoot32 = "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\$productKey"
-Assert-True (-not (Test-Path $uninstallRoot64) -and -not (Test-Path $uninstallRoot32)) 'Romodoro is already installed here; run this only on a disposable machine'
-
-$folder64 = Join-Path $env:ProgramW6432 'Romodoro'
+$key64 = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\$productKey"
+$key32 = "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\$productKey"
+# Todo o Windows de CI é de 64 bits, e os três pacotes instalam em modo 64 bits nele.
+$folder = Join-Path $env:ProgramW6432 'Romodoro'
 $folder32 = Join-Path ${env:ProgramFiles(x86)} 'Romodoro'
-if ($Architecture -eq 'x86') { $folder = $folder32; $otherFolder = $folder64; $key = $uninstallRoot32 }
-else { $folder = $folder64; $otherFolder = $folder32; $key = $uninstallRoot64 }
-
-# Simula a atualização: arquivos antigos e um arquivo da pessoa já na pasta.
-New-Item -ItemType Directory -Force -Path $folder | Out-Null
-foreach ($name in $legacy) { Set-Content -LiteralPath (Join-Path $folder $name) -Value 'legacy' }
-$userFile = Join-Path $folder 'minhas-notas.txt'
-Set-Content -LiteralPath $userFile -Value 'keep'
-
-# O que o app grava para as notificações, mais um arquivo da pessoa na mesma pasta.
 $toastKey = 'HKCU:\Software\Classes\AppUserModelId\vncsmnl.Romodoro'
 $dataFolder = Join-Path $env:LOCALAPPDATA 'Romodoro'
+$programs = [Environment]::GetFolderPath('CommonPrograms')
+$shortcuts = @(
+    (Join-Path $programs 'Romodoro.lnk'),
+    (Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) 'Romodoro.lnk')
+)
+
+# Nada é criado ou apagado se algum destino já existir: pode ser de alguém.
+$existing = @(@($folder, $folder32, $key64, $key32, $toastKey, $dataFolder) + $shortcuts | Where-Object { Test-Path -LiteralPath $_ })
+Assert-True ($existing.Count -eq 0) "Refusing to run, these already exist: $($existing -join '; ')"
+
+$userFile = Join-Path $folder 'minhas-notas.txt'
 $toastIcon = Join-Path $dataFolder 'toast-icon.png'
 $dataFile = Join-Path $dataFolder 'preferencias-de-teste.txt'
 
+# A partir daqui tudo o que existir nesses destinos foi criado pelo teste.
 try {
+    # Simula a instalação anterior: chave de desinstalação, arquivos antigos e um arquivo da pessoa.
+    New-Item -ItemType Directory -Path $folder | Out-Null
+    foreach ($name in $legacy) { Set-Content -LiteralPath (Join-Path $folder $name) -Value 'legacy' }
+    Set-Content -LiteralPath $userFile -Value 'keep'
+    New-Item -Path $key64 | Out-Null
+    foreach ($value in @{
+            'DisplayName' = 'Romodoro'; 'DisplayVersion' = '0.4.0'; 'Publisher' = 'vncsmnl'
+            'InstallLocation' = "$folder\"; 'Inno Setup: App Path' = $folder
+        }.GetEnumerator()) {
+        New-ItemProperty -LiteralPath $key64 -Name $value.Key -Value $value.Value | Out-Null
+    }
+
     $setup = Start-Process -FilePath (Resolve-Path -LiteralPath $InstallerPath).Path -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-' -Wait -PassThru
     Assert-True ($setup.ExitCode -eq 0) "Setup exit code $($setup.ExitCode)"
 
     $installed = Join-Path $folder 'Romodoro.exe'
     Assert-True (Test-Path -LiteralPath $installed) "Not installed in $folder"
-    Assert-True (-not (Test-Path -LiteralPath (Join-Path $otherFolder 'Romodoro.exe'))) "Also installed in $otherFolder"
+    Assert-True (-not (Test-Path -LiteralPath $folder32)) "Also installed in $folder32"
+    Assert-True (-not (Test-Path -LiteralPath $key32)) 'A second uninstall entry was created in the 32-bit view'
     Assert-True ((Get-FileHash -LiteralPath $installed).Hash -eq (Get-FileHash -LiteralPath $ExePath).Hash) 'Installed executable differs from the built one'
     & (Join-Path (Join-Path (Join-Path $PSScriptRoot '..') '..') 'build\Test-Binary.ps1') -Path $installed -PeArchitecture $Architecture -MaxBytes $MaxBytes
     foreach ($name in $legacy) { Assert-True (-not (Test-Path -LiteralPath (Join-Path $folder $name))) "Legacy file was kept: $name" }
     Assert-True (Test-Path -LiteralPath $userFile) 'A file that belongs to the person was removed'
 
-    $entry = Get-ItemProperty -Path $key
+    $entry = Get-ItemProperty -LiteralPath $key64
     Assert-True ($entry.DisplayName -eq 'Romodoro') "DisplayName: $($entry.DisplayName)"
     Assert-True ($entry.DisplayVersion -eq $Version) "DisplayVersion: $($entry.DisplayVersion)"
     Assert-True ($entry.Publisher -eq 'vncsmnl') "Publisher: $($entry.Publisher)"
 
-    $programs = [Environment]::GetFolderPath('CommonPrograms')
     $shortcut = (New-Object -ComObject Shell.Application).Namespace($programs).ParseName('Romodoro.lnk')
     Assert-True ($null -ne $shortcut) "Start menu shortcut not found in $programs"
     $aumid = $shortcut.ExtendedProperty('System.AppUserModel.ID')
@@ -114,7 +132,8 @@ try {
     Assert-True (Test-Path -LiteralPath $dataFile) 'Uninstall removed data that belongs to the person'
 }
 finally {
-    Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath $dataFile -Force -ErrorAction SilentlyContinue
+    foreach ($path in @($folder, $folder32, $key64, $key32, $toastKey, $dataFolder) + $shortcuts) {
+        if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction SilentlyContinue }
+    }
 }
 Write-Output "PASS $Architecture installer: install, upgrade cleanup, shortcut and uninstall"

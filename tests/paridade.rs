@@ -34,6 +34,13 @@ const INTENTIONAL: &[(&str, usize, &str)] = &[
     ("atraso_61s", 2, "ShortBreak|0|300000|1|05:00"),
     ("atraso_61s", 3, "ShortBreak|0|300000|1|05:00"),
     ("atraso_61s", 4, "ShortBreak|0|300000|1|05:00"),
+    // Não há volta com o cronômetro pausado (o C# registrava), e por isso as
+    // listas seguintes do cenário têm uma a menos.
+    ("voltas", 8, "0|3500|00:00:03|1000,3500"),
+    ("voltas", 9, "1|3500|00:00:03|1000,3500"),
+    ("voltas", 10, "1|3500|00:00:03|1000,3500"),
+    ("voltas", 11, "1|6500|00:00:06|1000,3500"),
+    ("voltas", 12, "1|6500|00:00:06|1000,3500,6500"),
     // O cronômetro mostra horas totais (o C# voltava a zero em 24 h).
     ("mais_de_24h", 2, "1|86400000|24:00:00|"),
     ("mais_de_24h", 3, "1|86400000|24:00:00|86400000"),

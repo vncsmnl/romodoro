@@ -64,6 +64,8 @@ pub struct View {
     pub pomodoro_running: bool,
     pub cycle_done: i32,
     pub completions: i32,
+    /// Há algo a reiniciar no modo atual. Não sai de `progress`, que é arredondado.
+    pub can_reset: bool,
 }
 
 #[derive(Debug)]
@@ -241,6 +243,15 @@ impl Controller {
             pomodoro_running: self.pomodoro.is_running(),
             cycle_done: self.pomodoro.cycle_done().into(),
             completions: self.completions,
+            can_reset: match self.prefs.mode {
+                Mode::Clock => false,
+                Mode::Stopwatch => {
+                    stopwatch_running || !elapsed.is_zero() || !self.stopwatch.laps().is_empty()
+                }
+                Mode::Pomodoro => {
+                    self.pomodoro.is_running() || self.pomodoro.remaining(now) < duration_of(stage)
+                }
+            },
         }
     }
 }

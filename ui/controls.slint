@@ -1,5 +1,6 @@
 import { Theme, Motion, Ui } from "theme.slint";
 import { Icon } from "icons.slint";
+import { App } from "state.slint";
 
 // Base de todo alvo clicável: mouse, teclado, foco visível e acessibilidade.
 export component Press inherits Rectangle {
@@ -8,7 +9,9 @@ export component Press inherits Rectangle {
     in property <length> focus-radius: 12px;
     out property <bool> hovered: touch.has-hover && self.enabled;
     out property <bool> pressed: touch.pressed && self.enabled;
-    out property <bool> focused: keys.has-focus;
+    // o botão da pílula; o resto pertence à janela. O lado que está saindo não recebe foco.
+    in property <bool> in-pill;
+    out property <bool> focused: keys.has-focus && self.enabled;
     // parâmetro: true quando veio do teclado ou da acessibilidade
     callback activate(bool);
 
@@ -26,13 +29,22 @@ export component Press inherits Rectangle {
         }
     }
 
+    // o FocusScope não solta o foco sozinho ao ser desabilitado
+    changed enabled => {
+        if (!self.enabled && keys.has-focus) {
+            Ui.refocus += 1;
+        }
+    }
+
     keys := FocusScope {
         width: 0px;
         height: 0px;
-        enabled: root.enabled;
+        enabled: root.enabled && App.pill == root.in-pill;
         focus-on-click: false;
         key-pressed(event) => {
-            if ((event.text == Key.Return || event.text == " ") && !event.modifiers.control) {
+            // com modificador a tecla é do sistema (Alt+Espaço) ou um atalho da raiz
+            if (root.enabled && (event.text == Key.Return || event.text == " ")
+                && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta) {
                 if (!event.repeat) {
                     root.activate(true);
                 }
@@ -134,7 +146,7 @@ export component Enter inherits Rectangle {
     property <bool> shown;
 
     init => {
-        if (Ui.instant) {
+        if (Ui.instant || App.reduced-motion) {
             self.shown = true;
         }
     }

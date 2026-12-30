@@ -30,6 +30,12 @@ Para mostrar notificações, o app grava a chave `HKCU\Software\Classes\AppUserM
 
 O desinstalador roda como administrador. Se uma conta comum o elevar com a senha de outra conta, ele enxerga o `HKCU` e o `LOCALAPPDATA` da conta administradora, e os itens da pessoa permanecem.
 
+## Limites por sistema
+
+- No Wayland, o app não consegue se colocar sempre no topo: o winit 0.30 ignora o pedido.
+- A suspensão do computador é tratada nos três sistemas: a etapa vencida é concluída e a próxima espera pausada.
+- O movimento reduzido segue a configuração do Windows, do macOS e do GNOME.
+
 ## Entrega
 
 - No Windows, o CRT é estático (`.cargo/config.toml`). Não defina `RUSTFLAGS` ao gerar um release, pois isso substitui essa opção.

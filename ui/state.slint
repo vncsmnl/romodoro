@@ -25,6 +25,8 @@ export global App {
     in property <bool> pomodoro-running;
     in property <int> cycle-done; // focos concluídos no ciclo, 0 a 4
     in property <int> completions; // soma 1 a cada conclusão natural; dispara a comemoração
+    in property <bool> reduced-motion;
+    in property <bool> can-reset; // há algo para reiniciar no modo atual
 
     callback select-mode(Mode);
     callback toggle(); // modo atual

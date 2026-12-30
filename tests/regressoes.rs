@@ -232,6 +232,41 @@ fn each_lap_is_a_single_insertion_with_number_total_and_delta() {
 }
 
 #[test]
+fn there_is_no_lap_while_paused() {
+    let mut app = in_mode(Mode::Stopwatch);
+    app.toggle(secs(0));
+    app.toggle(secs(3));
+
+    assert_eq!(app.lap(secs(9)), []);
+}
+
+#[test]
+fn reset_is_available_before_the_first_full_second() {
+    for mode in [Mode::Stopwatch, Mode::Pomodoro] {
+        let mut app = in_mode(mode);
+        assert!(!at(&app, secs(0)).can_reset);
+
+        app.toggle(secs(0));
+        assert!(at(&app, secs(0)).can_reset, "em andamento");
+        app.toggle(ms(800));
+        assert!(at(&app, secs(5)).can_reset, "pausado com 800 ms");
+
+        app.reset(secs(5));
+        assert!(!at(&app, secs(5)).can_reset);
+    }
+    assert!(!at(&in_mode(Mode::Clock), secs(0)).can_reset);
+}
+
+#[test]
+fn a_full_paused_stage_after_a_long_delay_has_nothing_to_reset() {
+    let mut app = in_mode(Mode::Pomodoro);
+    app.toggle(secs(0));
+    app.tick(secs(3600));
+
+    assert!(!at(&app, secs(3600)).can_reset);
+}
+
+#[test]
 fn stopwatch_state_text_follows_the_stopwatch() {
     let mut app = in_mode(Mode::Stopwatch);
     assert_eq!(at(&app, secs(0)).stopwatch_state, "Pronto");

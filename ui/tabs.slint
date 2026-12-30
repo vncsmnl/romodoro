@@ -35,7 +35,8 @@ component Tab inherits Press {
 
 export component TabBar inherits Rectangle {
     in property <int> selected;
-    callback select(int, bool);
+    // índice, veio do teclado, a aba tinha o foco
+    callback select(int, bool, bool);
 
     property <length> slot: (self.width - 8px) / 3;
     // posição em "abas": assim redimensionar a janela não anima o indicador
@@ -68,6 +69,6 @@ export component TabBar inherits Rectangle {
         text: tab.text;
         label: tab.text;
         selected: root.selected == index;
-        activate(keyboard) => { root.select(index, keyboard); }
+        activate(keyboard) => { root.select(index, keyboard, self.focused); }
     }
 }

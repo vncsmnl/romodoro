@@ -95,6 +95,11 @@ jobs:
         shell: bash
         run: cargo build --locked --release --target "$TARGET"
 
+      - name: Inno Setup
+        if: matrix.os == 'windows'
+        shell: pwsh
+        run: ./build/Install-InnoSetup.ps1
+
       - name: Instalador do Windows
         if: matrix.os == 'windows'
         shell: pwsh
@@ -107,7 +112,6 @@ jobs:
       - name: Pacote Linux ou macOS
         if: matrix.os != 'windows'
         run: |
-          pwsh -NoProfile -File build/Test-Binary.ps1 -Path "target/$TARGET/release/romodoro"
           bash build/package-unix.sh "$OS_NAME" "$ARCH" "target/$TARGET/release/romodoro" "$VERSION" dist
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -140,13 +144,7 @@ jobs:
             -InstallerX64Path installers/Romodoro-win-x64-setup.exe `
             -InstallerArm64Path installers/Romodoro-win-arm64-setup.exe `
             -OutputDirectory winget-manifest
-          if (Get-Command winget -ErrorAction SilentlyContinue) {
-            winget validate --manifest winget-manifest --disable-interactivity
-            if ($LASTEXITCODE -ne 0) { throw "winget validate failed with $LASTEXITCODE" }
-          }
-          else {
-            Write-Output '::warning::winget is not available; the manifest was not validated.'
-          }
+          ./build/Confirm-WinGetManifest.ps1 -ManifestDirectory winget-manifest
           $zip = "Romodoro-$env:VERSION-winget.zip"
           Compress-Archive -Path 'winget-manifest/*' -DestinationPath $zip
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()

@@ -1,12 +1,19 @@
 #!/usr/bin/env bash
 # Monta o pacote tar.gz (Linux ou macOS), extrai-o de novo e confere o bit de execução.
 # Uso: bash build/package-unix.sh <linux|macos> <x64|arm64> <binário> <versão> <pasta de saída>
+# MAX_BYTES muda o limite de tamanho do binário (padrão: 10 MB).
 set -euo pipefail
 
 os=$1
 arch=$2
 binary=$3
 version=$4
+max_bytes=${MAX_BYTES:-10485760}
+size=$(($(wc -c < "$binary")))
+if [ "$size" -gt "$max_bytes" ]; then
+  echo "O binário tem $size bytes; o limite é $max_bytes." >&2
+  exit 1
+fi
 mkdir -p "$5"
 out=$(cd "$5" && pwd)
 root=$(cd "$(dirname "$0")/.." && pwd)

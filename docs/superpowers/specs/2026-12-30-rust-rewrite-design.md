@@ -12,16 +12,17 @@ Branch `rust-rewrite`. Este documento decide; quem implementa ou audita não rea
 ## Regras de comportamento
 
 - **Relógio:** `HH:MM:SS` local, 24 h; data `quarta-feira, 30 de dezembro`.
-- **Cronômetro:** horas totais, sem voltar a zero em 24 h. Voltas da mais nova para a mais antiga, com número, total e diferença. Texto de estado: `Pronto`, `Em andamento`, `Pausado`.
+- **Cronômetro:** horas totais, sem voltar a zero em 24 h. Voltas da mais nova para a mais antiga, com número, total e diferença. Texto de estado: `Pronto`, `Em andamento`, `Pausado`. Volta só é registrada com o cronômetro em andamento.
 - **Pomodoro:** foco 25, pausa curta 5, pausa longa 15 após cada 4 focos **concluídos**. Contagem arredonda para cima: só mostra `00:00` quando acabou.
 - **Conclusão natural:** próxima etapa inicia sozinha, contada a partir do instante em que a anterior terminou (sem deriva).
-- **Atraso maior que 60 s** (suspensão do computador): conclui só a etapa vencida; a próxima fica inteira e **pausada**. Não simula ciclos que a pessoa não fez.
+- **Atraso maior que 60 s** (suspensão do computador): conclui só a etapa vencida; a próxima fica inteira e **pausada**. Não simula ciclos que a pessoa não fez. Vale no Windows, no Linux e no macOS.
 - **Pular:** não conta como foco concluído; foco pulado leva sempre a pausa curta; pausa pulada leva a foco; a próxima inicia sozinha, mesmo se estava pausado. Sem notificação nem som, pois foi a pessoa que pediu.
 - **Reiniciar:** volta a etapa atual ao total e pausa.
 - O Pomodoro avança e avisa em **qualquer** aba e na pílula.
 - Conclusão: notificação do sistema + som + banner no app quando a notificação falhar.
 - Clicar na aba ativa não faz nada. Um só tamanho para os três modos (320×420, mínimo 300×400); tamanho ajustado à mão sobrevive a troca de aba e à pílula.
 - Preferências persistidas: último modo, sempre no topo. Arquivo ausente ou corrompido = padrões, sem erro. O Pomodoro em andamento não é persistido.
+- No Wayland o sistema não permite que o app se coloque sempre no topo (winit 0.30 ignora o pedido): a opção não tem efeito lá.
 - Teclado: `Espaço` inicia/pausa, `R` reinicia, `L` volta, `S` pula, `1/2/3` ou `Ctrl+1/2/3` abas (sem `Ctrl` porque outro programa pode reservar a combinação no sistema; não há campo de texto), `Ctrl+M` pílula, `Ctrl+T` topo, `Esc` fecha o banner ou sai da pílula. Tab percorre os controles com foco visível; `Espaço`/`Enter` num botão focado aciona **só** o botão.
 
 ## Contrato da interface
@@ -35,7 +36,7 @@ Branch `rust-rewrite`. Este documento decide; quem implementa ou audita não rea
 
 ## Movimento
 
-O renderizador por software **não** suporta `transform-*`: animar x/y, width/height, font-size, opacity, border-radius, cor e ângulo do arco. Nada de animação infinita: parado, só um redesenho por segundo. Durações até 300 ms, salvo a comemoração. Ações por teclado frequentes não animam entrada. O Slint zera animações com "reduzir movimento" do sistema; confirmar, e animação dirigida por Rust precisa respeitar também.
+O renderizador por software **não** suporta `transform-*`: animar x/y, width/height, font-size, opacity, border-radius, cor e ângulo do arco. Nada de animação infinita: parado, só um redesenho por segundo. Durações até 300 ms, salvo a comemoração. Ações por teclado frequentes não animam entrada. O Slint zera animações com "reduzir movimento" do sistema; confirmar, e animação dirigida por Rust precisa respeitar também. Vale nos três sistemas (no Linux, a configuração do GNOME).
 
 | Princípio | Onde |
 |---|---|
@@ -54,6 +55,8 @@ Dígitos em células de largura fixa. Anel em 100% é círculo completo com ramo
 
 ## Entrega
 
+- O instalador x86 mantém `ArchitecturesInstallIn64BitMode=x64compatible arm64`, como até a 0.4.0, para atualizar sobre a instalação existente.
+- A publicação exige manifesto WinGet validado.
 - MSVC com `+crt-static`. Instalador por arquitetura com `ArchitecturesAllowed` próprio, sem bootstrap .NET, e `[InstallDelete]` para arquivos da versão Avalonia. WinGet sem dependência do .NET.
 - Linux e macOS em `tar.gz` com bit de execução verificado no CI. macOS como `Romodoro.app`.
 - CI: lint e testes por SO em paralelo, cache, cancelamento de execuções antigas; LTO gordo só no release. Release aceita `workflow_dispatch` sem publicar.

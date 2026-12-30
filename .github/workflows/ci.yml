@@ -20,6 +20,7 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # Caminho crítico: clippy e testes são jobs paralelos e o `cargo build` reaproveita o que os testes compilaram.
   fmt:
     name: Formatação
     runs-on: ubuntu-24.04
@@ -74,6 +75,11 @@ jobs:
         if: matrix.task == 'test'
         run: cargo build --locked
 
+      - name: Inno Setup
+        if: matrix.task == 'test' && runner.os == 'Windows'
+        shell: pwsh
+        run: ./build/Install-InnoSetup.ps1
+
       - name: Instalador real (instala, atualiza e desinstala)
         if: matrix.task == 'test' && runner.os == 'Windows'
         shell: pwsh
@@ -89,7 +95,8 @@ jobs:
         run: |
           os=linux; arch=x64
           if [ "$RUNNER_OS" = macOS ]; then os=macos; arch=arm64; fi
-          bash build/package-unix.sh "$os" "$arch" target/debug/romodoro 0.0.0 dist
+          # O binário de depuração passa do limite do release.
+          MAX_BYTES=1000000000 bash build/package-unix.sh "$os" "$arch" target/debug/romodoro 0.0.0 dist
 
   packaging:
     name: Testes de empacotamento (${{ matrix.os }})

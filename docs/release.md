@@ -20,6 +20,8 @@ Em Actions, execute o workflow **Release** manualmente (`workflow_dispatch`). El
 
 ## O que é gerado
 
+Se o Inno Setup não estiver no executor, o workflow instala a versão 6.7.1 pelo Chocolatey.
+
 | Pacote | Executor |
 |---|---|
 | Instalador Windows x64 e x86 | `windows-2025` |
@@ -32,11 +34,19 @@ Cada pacote tem um `.sha256`. A execução falha se o executável passar de 10 M
 
 ## WinGet
 
+O release valida os manifestos com `winget validate`, instalando o winget pelo módulo `Microsoft.WinGet.Client` se o executor não o tiver. Sem validação, a execução falha, também no ensaio manual.
+
 O release anexa os manifestos. A publicação no catálogo público é um pull request separado em `microsoft/winget-pkgs`. Depois de aceito:
 
 ```powershell
 winget install --id vncsmnl.Romodoro -e
 ```
+
+## Atualização a partir da 0.4.0
+
+Os três instaladores usam o mesmo `AppId`. O x86 mantém o modo 64 bits em Windows de 64 bits, como até a 0.4.0, para não criar uma segunda instalação.
+
+O teste do instalador semeia os arquivos antigos e a chave de desinstalação da 0.4.0 e confere que continua havendo uma só instalação, na mesma pasta. Ele não executa o instalador antigo: a atualização sobre uma 0.4.0 real não é testada.
 
 ## Pendências
 
