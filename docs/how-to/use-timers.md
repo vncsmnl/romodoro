@@ -51,4 +51,12 @@ Com um botão em foco, `Espaço` ou `Enter` acionam apenas esse botão.
 
 ## Preferências
 
-O app guarda o último modo e a opção “sempre no topo”. Se o arquivo faltar ou estiver corrompido, valem os padrões.
+O app guarda o último modo e a opção “sempre no topo” em `preferences.txt`:
+
+| Sistema | Pasta |
+|---|---|
+| Windows | `%APPDATA%\Romodoro` |
+| macOS | `~/Library/Application Support/Romodoro` |
+| Linux | `$XDG_CONFIG_HOME/romodoro` ou, sem essa variável, `~/.config/romodoro` |
+
+Se o arquivo faltar ou estiver corrompido, valem os padrões. Para voltar a eles, feche o app e apague o arquivo.

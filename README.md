@@ -16,7 +16,7 @@ Os pacotes estão na [página de releases](https://github.com/vncsmnl/romodoro/r
 
 **Windows.** Execute o instalador. Não é preciso instalar .NET nem outro runtime. O instalador não é assinado, então o SmartScreen pode pedir confirmação.
 
-**Linux.** Extraia e copie os três arquivos para o seu usuário:
+**Linux.** Extraia e copie o executável, o atalho e o ícone para o seu usuário:
 
 ```bash
 tar -xzf Romodoro-linux-x64.tar.gz
@@ -80,8 +80,8 @@ Medido no Windows 11 x64, com a janela aberta:
 
 ## Licença
 
-A licença do Romodoro ainda não foi definida; o repositório não tem arquivo de licença.
+O código do Romodoro é distribuído sob a [licença MIT](LICENSE).
 
-A interface usa o [Slint](https://slint.dev) sob a licença `LicenseRef-Slint-Royalty-free-2.0`.
+A interface usa o [Slint](https://slint.dev) sob a licença `LicenseRef-Slint-Royalty-free-2.0` e a fonte Inter sob a [SIL Open Font License](assets/fonts/OFL.txt).
 
 <a href="https://slint.dev"><img src="docs/images/made-with-slint.png" alt="Made with Slint" width="160"></a>

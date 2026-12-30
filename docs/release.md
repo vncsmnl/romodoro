@@ -30,7 +30,7 @@ Se o Inno Setup não estiver no executor, o workflow instala a versão 6.7.1 pel
 | `tar.gz` macOS x64 e arm64 | `macos-15-intel`, `macos-15` |
 | Manifestos WinGet (`.zip`) | `windows-2025` |
 
-Cada pacote tem um `.sha256`. A execução falha se o executável passar de 10 MB no Windows ou 15 MB no Linux e no macOS, se o instalador não instalar, atualizar e desinstalar como esperado, ou se um pacote Unix perder o bit de execução.
+Cada pacote tem um `.sha256`, e os instaladores e os `tar.gz` incluem o `LICENSE` (MIT). A execução falha se o executável passar de 10 MB no Windows ou 15 MB no Linux e no macOS, se o instalador não instalar, atualizar e desinstalar como esperado, ou se um pacote Unix perder o bit de execução.
 
 ## WinGet
 
@@ -50,6 +50,5 @@ O teste do instalador semeia os arquivos antigos e a chave de desinstalação da
 
 ## Pendências
 
-- **Licença:** o manifesto declara `Proprietary` porque o projeto ainda não tem licença. A escolha é do dono do repositório.
 - **Ubuntu 22.04:** o GitHub interrompe temporariamente esses executores em 23/03, 30/03, 06/04 e 13/04/2027 e os remove em 17/04/2027 ([aviso](https://github.com/actions/runner-images/issues/14254)). Antes disso, compile o Linux em um contêiner 22.04 ou passe para o 24.04, o que aumenta a glibc mínima para 2.39.
 - **Assinatura:** o instalador do Windows não é assinado e o app do macOS tem apenas assinatura ad hoc.
