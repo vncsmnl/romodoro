@@ -42,7 +42,7 @@ Em Debian e Ubuntu, o app usa `libfontconfig1` e `libxkbcommon0` (no X11, també
 | `R` | Reiniciar |
 | `L` | Registrar volta |
 | `S` | Pular etapa |
-| `Ctrl+1`, `Ctrl+2`, `Ctrl+3` | Relógio, Cronômetro, Pomodoro |
+| `1`, `2`, `3` ou `Ctrl+1`, `Ctrl+2`, `Ctrl+3` | Relógio, Cronômetro, Pomodoro |
 | `Ctrl+M` | Modo pílula |
 | `Ctrl+T` | Sempre no topo |
 | `Esc` | Fechar o aviso ou sair da pílula |

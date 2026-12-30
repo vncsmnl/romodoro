@@ -231,19 +231,20 @@ export component AppWindow inherits Window {
         height: 100%;
         focus-on-tab-navigation: false;
         key-pressed(event) => {
-            if (event.modifiers.control) {
-                if (event.text == "1" || event.text == "2" || event.text == "3") {
-                    Ui.instant = true;
-                    self.focus();
-                    if (event.text == "1" && App.mode != Mode.clock) {
-                        App.select-mode(Mode.clock);
-                    } else if (event.text == "2" && App.mode != Mode.stopwatch) {
-                        App.select-mode(Mode.stopwatch);
-                    } else if (event.text == "3" && App.mode != Mode.pomodoro) {
-                        App.select-mode(Mode.pomodoro);
-                    }
-                    return accept;
+            // com ou sem Ctrl: outro programa pode reservar Ctrl+1..3 no sistema
+            if (event.text == "1" || event.text == "2" || event.text == "3") {
+                Ui.instant = true;
+                self.focus();
+                if (event.text == "1" && App.mode != Mode.clock) {
+                    App.select-mode(Mode.clock);
+                } else if (event.text == "2" && App.mode != Mode.stopwatch) {
+                    App.select-mode(Mode.stopwatch);
+                } else if (event.text == "3" && App.mode != Mode.pomodoro) {
+                    App.select-mode(Mode.pomodoro);
                 }
+                return accept;
+            }
+            if (event.modifiers.control) {
                 if (event.text == "m" || event.text == "M") {
                     if (!event.repeat) {
                         self.focus();

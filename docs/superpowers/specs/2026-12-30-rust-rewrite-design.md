@@ -22,7 +22,7 @@ Branch `rust-rewrite`. Este documento decide; quem implementa ou audita não rea
 - Conclusão: notificação do sistema + som + banner no app quando a notificação falhar.
 - Clicar na aba ativa não faz nada. Um só tamanho para os três modos (320×420, mínimo 300×400); tamanho ajustado à mão sobrevive a troca de aba e à pílula.
 - Preferências persistidas: último modo, sempre no topo. Arquivo ausente ou corrompido = padrões, sem erro. O Pomodoro em andamento não é persistido.
-- Teclado: `Espaço` inicia/pausa, `R` reinicia, `L` volta, `S` pula, `Ctrl+1/2/3` abas, `Ctrl+M` pílula, `Ctrl+T` topo, `Esc` fecha o banner ou sai da pílula. Tab percorre os controles com foco visível; `Espaço`/`Enter` num botão focado aciona **só** o botão.
+- Teclado: `Espaço` inicia/pausa, `R` reinicia, `L` volta, `S` pula, `1/2/3` ou `Ctrl+1/2/3` abas (sem `Ctrl` porque outro programa pode reservar a combinação no sistema; não há campo de texto), `Ctrl+M` pílula, `Ctrl+T` topo, `Esc` fecha o banner ou sai da pílula. Tab percorre os controles com foco visível; `Espaço`/`Enter` num botão focado aciona **só** o botão.
 
 ## Contrato da interface
 
