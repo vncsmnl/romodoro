@@ -1,6 +1,6 @@
 [package]
 name = "romodoro"
-version = "1.2.0"
+version = "1.2.1"
 edition = "2024"
 rust-version = "1.95"
 description = "Clock, stopwatch and Pomodoro timer in one compact window."
@@ -27,6 +27,11 @@ windows = { version = "0.62", features = ["Data_Xml_Dom", "Foundation", "System_
 slint-build = "1.19.1"
 # Icon, version and manifest of the .exe: only generates the .rc and calls rc.exe/windres.
 winresource = "0.1.34"
+
+[patch.crates-io]
+# softbuffer 0.4.8 ignores transparency on Wayland, so the rounded corners get black tips. The copy only
+# changes the buffer format. Remove it when Slint uses a softbuffer with `AlphaMode` (after 0.4.8).
+softbuffer = { path = "vendor/softbuffer" }
 
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

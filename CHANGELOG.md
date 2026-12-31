@@ -2,6 +2,12 @@
 
 All notable changes to Romodoro are documented here. Release notes are generated from the version heading that matches the Git tag.
 
+## [1.2.1] - 2026-12-31
+
+### Fixed
+
+- On Linux with Wayland (the default in GNOME), the window no longer has black tips around its rounded corners, and the pill no longer shows a black rectangle behind it.
+
 ## [1.2.0] - 2026-12-30
 
 ### Added
