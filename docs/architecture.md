@@ -34,6 +34,8 @@ The software renderer does not support `transform-*`, so the animations change p
 
 Shrinking to the pill does not resize the system window on every frame. The card animates inside the transparent window, and the window changes size once, at the start or at the end.
 
+The transparent window needs a fix in softbuffer, the library that hands each frame to the system: version 0.4.8 ignores transparency on Wayland and shows black instead. `vendor/softbuffer` is a copy with only the buffer format changed (`Argb8888`), used through `[patch.crates-io]` in `Cargo.toml`. Remove both when Slint uses a softbuffer version with `AlphaMode`.
+
 ## What stays on the system (Windows)
 
 To show notifications, the app writes the key `HKCU\Software\Classes\AppUserModelId\vncsmnl.Romodoro` and the icon `%LOCALAPPDATA%\Romodoro\toast-icon.png`. The uninstaller removes only these two items; the preferences stay.
